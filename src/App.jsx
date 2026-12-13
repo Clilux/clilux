@@ -49,6 +49,7 @@ import AutomatizacionAirzone from './pages/AutomatizacionAirzone';
 import AutomatizacionScada from './pages/AutomatizacionScada';
 import ClientCitas from './pages/ClientCitas';
 import TecnicoCitas from './pages/TecnicoCitas';
+import TareasPendientes from './pages/TareasPendientes';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ErrorBoundary from '@/components/ErrorBoundary';
@@ -155,6 +156,7 @@ const AuthenticatedApp = () => {
       <Route path="/AutomatizacionScada" element={<LayoutWrapper currentPageName="AutomatizacionScada"><AutomatizacionScada /></LayoutWrapper>} />
       <Route path="/ClientCitas" element={<PageTransition><ClientCitas /></PageTransition>} />
       <Route path="/TecnicoCitas" element={<LayoutWrapper currentPageName="TecnicoCitas"><TecnicoCitas /></LayoutWrapper>} />
+      <Route path="/TareasPendientes" element={<LayoutWrapper currentPageName="TareasPendientes"><TareasPendientes /></LayoutWrapper>} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>
     </AnimatePresence>

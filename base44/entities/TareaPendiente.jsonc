@@ -1,0 +1,183 @@
+{
+  "name": "TareaPendiente",
+  "type": "object",
+  "properties": {
+    "titulo": {
+      "type": "string",
+      "description": "T\u00edtulo corto y claro de la tarea (ej. 'Presupuesto cambio de m\u00e1quina - Cl\u00ednica Sol')"
+    },
+    "tipo": {
+      "type": "string",
+      "enum": [
+        "presupuesto",
+        "incidencia",
+        "tarea"
+      ],
+      "default": "presupuesto",
+      "description": "presupuesto = piden precio/oferta. incidencia = avisan de una aver\u00eda. tarea = cualquier otro encargo.",
+      "enumColors": [
+        "blue",
+        "red",
+        "gray"
+      ]
+    },
+    "estado": {
+      "type": "string",
+      "enum": [
+        "nueva",
+        "en_estudio",
+        "presupuestada",
+        "en_ejecucion",
+        "hecha"
+      ],
+      "default": "nueva",
+      "description": "Columna de la pizarra en la que est\u00e1 la tarea.",
+      "enumColors": [
+        "gray",
+        "yellow",
+        "blue",
+        "purple",
+        "green"
+      ]
+    },
+    "prioridad": {
+      "type": "string",
+      "enum": [
+        "baja",
+        "media",
+        "alta"
+      ],
+      "default": "media",
+      "enumColors": [
+        "gray",
+        "yellow",
+        "red"
+      ]
+    },
+    "cliente_nombre": {
+      "type": "string",
+      "description": "Nombre del cliente tal y como aparece en la solicitud"
+    },
+    "client_id": {
+      "type": "string",
+      "description": "ID del cliente vinculado (vac\u00edo si a\u00fan no se ha identificado en la ficha)"
+    },
+    "resumen": {
+      "type": "string",
+      "description": "Resumen de lo que pide el cliente"
+    },
+    "texto_original": {
+      "type": "string",
+      "description": "Copia literal de lo que pide el cliente (cuerpo del correo o texto pegado)"
+    },
+    "partidas": {
+      "type": "array",
+      "default": [],
+      "description": "Conceptos detectados que habr\u00eda que presupuestar",
+      "items": {
+        "type": "object",
+        "properties": {
+          "concepto": {
+            "type": "string"
+          },
+          "cantidad": {
+            "type": "number"
+          },
+          "unidad": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "email_de": {
+      "type": "string"
+    },
+    "email_asunto": {
+      "type": "string"
+    },
+    "origen": {
+      "type": "string",
+      "enum": [
+        "email",
+        "manual"
+      ],
+      "default": "manual"
+    },
+    "fecha_entrada": {
+      "type": "string",
+      "format": "date"
+    },
+    "presupuesto_id": {
+      "type": "string"
+    },
+    "presupuesto_numero": {
+      "type": "string"
+    },
+    "asignado_a": {
+      "type": "string"
+    },
+    "notas": {
+      "type": "string"
+    },
+    "company_id": {
+      "type": "string"
+    },
+    "created_by_name": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "titulo",
+    "tipo"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "created_by_id": "{{user.id}}"
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

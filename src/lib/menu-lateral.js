@@ -1,7 +1,7 @@
 import {
   Home, ClipboardList, HardHat, Building2, AlertTriangle, Calendar,
   Clock, Users, CalendarDays, BookOpen, Building, User, Wrench,
-  Briefcase, Cpu, Settings,
+  Briefcase, Cpu, Settings, ListTodo,
 } from 'lucide-react';
 import { createPageUrl } from '@/utils';
 import { modulosActivos } from '@/lib/modulos';
@@ -20,6 +20,7 @@ export function construirMenu({ isSessionTech, isPlatformAdmin, isGerente, isAdm
   const mods = modulosActivos(company);
 
   const servicios = [
+    { label: 'Tareas pendientes', to: '/TareasPendientes', icon: ListTodo },
     { label: 'Partes de trabajo', to: '/PartesTrabajo', icon: ClipboardList },
     campo && { label: 'Obras', to: '/ControlObras', icon: HardHat },
     campo && { label: 'Edificios', to: '/PanelEdificios', icon: Building2 },
