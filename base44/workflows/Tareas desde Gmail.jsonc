@@ -1,0 +1,40 @@
+{
+  "name": "Tareas desde Gmail",
+  "description": "Cuando llega un correo de presupuesto o incidencia a Gmail, lo convierte en tarea de la pizarra y crea el presupuesto en estudio.",
+  "trigger": {
+    "config": {
+      "trigger_type": "connector",
+      "integration_type": "gmail",
+      "events": [
+        "mailbox"
+      ]
+    },
+    "condition": "${ .trigger.data.has_new_non_draft_messages == true }"
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "tareas_desde_gmail",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "crear_tareas": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "importarTareaGmail",
+            "args": {
+              "data": "${ .trigger.data }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Crear tareas del correo",
+            "description": "Analiza los correos nuevos"
+          }
+        }
+      }
+    ]
+  }
+}

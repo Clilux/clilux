@@ -95,6 +95,10 @@
     "email_asunto": {
       "type": "string"
     },
+    "email_id": {
+      "type": "string",
+      "description": "ID del mensaje de Gmail del que se cre\u00f3 la tarea (evita duplicados)"
+    },
     "origen": {
       "type": "string",
       "enum": [
