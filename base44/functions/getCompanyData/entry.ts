@@ -1004,6 +1004,7 @@ Deno.serve(async (req) => {
         fecha_inicio: record.fecha_inicio,
         fecha_fin: record.fecha_fin,
         dias_totales: record.dias_totales,
+        ...(Array.isArray(record.dias_solicitados) ? { dias_solicitados: record.dias_solicitados } : {}),
         estado: 'pendiente',
         ...(record.motivo ? { motivo: record.motivo } : {}),
       });
@@ -1177,7 +1178,9 @@ Deno.serve(async (req) => {
 
     // ── Ausencias (admin): listar ausencias de la empresa ──────────
     if (entity === 'ausencias_admin_list') {
-      if (!tech.is_admin) return deny('admin');
+      // El gerente ve todas las ausencias; también quien tenga el permiso
+      // explícito de ver las vacaciones de todos los compañeros (solo lectura).
+      if (!tech.is_admin && permisos.ver_vacaciones_todos !== true) return deny('admin');
       const all = await base44.asServiceRole.entities.Ausencia.list('-fecha_inicio', 500);
       const companyTechs = await base44.asServiceRole.entities.Technician.filter({ company_id: tech.company_id });
       const companyEmails = new Set(companyTechs.map(t => (t.email || '').trim().toLowerCase()));

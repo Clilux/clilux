@@ -3,7 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Plus } from 'lucide-react';
+import { Plus, Users } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import NavHeader from '@/components/navigation/NavHeader';
@@ -117,10 +117,18 @@ export default function MisVacaciones() {
             <p className="text-sm text-slate-500">
               Control de vacaciones y ausencias · {yearStr}
             </p>
-            <Button onClick={() => setShowSolicitud(true)} className="bg-blue-600 hover:bg-blue-700 text-white">
-              <Plus className="h-4 w-4 mr-2" />
-              Solicitar vacaciones
-            </Button>
+            <div className="flex items-center gap-2 flex-wrap">
+              {tech?.permisos?.ver_vacaciones_todos && (
+                <Button variant="outline" onClick={() => navigate('/GestionAusencias')} className="border-brand-300 text-brand-700">
+                  <Users className="h-4 w-4 mr-2" />
+                  Ver vacaciones del equipo
+                </Button>
+              )}
+              <Button onClick={() => setShowSolicitud(true)} className="bg-blue-600 hover:bg-blue-700 text-white">
+                <Plus className="h-4 w-4 mr-2" />
+                Solicitar vacaciones
+              </Button>
+            </div>
           </div>
 
           {isLoading ? (

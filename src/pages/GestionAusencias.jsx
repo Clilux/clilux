@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -20,6 +20,8 @@ import { es } from 'date-fns/locale';
 import SelectorDias from '@/components/vacaciones/SelectorDias';
 import CalendarioVacaciones from '@/components/vacaciones/CalendarioVacaciones';
 import EditarAusenciaModal from '@/components/vacaciones/EditarAusenciaModal';
+import EditVacacionesConfigModal from '@/components/vacaciones/EditVacacionesConfigModal';
+import EquipoVacacionesPanel from '@/components/vacaciones/EquipoVacacionesPanel';
 import { diasLaborablesDe, diasComprometidos, rangoDeDias } from '@/lib/vacaciones-utils';
 
 const TIPO_LABELS = {
@@ -44,7 +46,7 @@ export default function GestionAusencias() {
   const [showNewDialog, setShowNewDialog] = useState(false);
   const [saving, setSaving] = useState(false);
   const [selectedTechForNew, setSelectedTechForNew] = useState('');
-  const [editingVacDias, setEditingVacDias] = useState(null); // { techId, dias }
+  const [configTech, setConfigTech] = useState(null); // técnico a configurar vacaciones
   const [editingAusencia, setEditingAusencia] = useState(null); // { ausencia, tech, diasOcupados }
   const [newData, setNewData] = useState({
     tipo: 'vacaciones',
@@ -55,16 +57,25 @@ export default function GestionAusencias() {
   // Soporte tanto para usuarios Base44 como técnicos de sesión
   const sessionTechEmail = sessionStorage.getItem('technician_email');
   const sessionTechName = sessionStorage.getItem('technician_name');
+  const isSessionTech = !!sessionTechEmail;
 
   const { data: currentUser } = useQuery({
     queryKey: ['current-user'],
     queryFn: () => base44.auth.me(),
+    enabled: !isSessionTech,
+    retry: false,
   });
 
   const { data: technicians = [] } = useQuery({
-    queryKey: ['technicians'],
-    queryFn: () => base44.entities.Technician.list('-created_date'),
-    enabled: !!currentUser || !!sessionTechEmail,
+    queryKey: isSessionTech ? ['technicians-proxy', sessionTechEmail] : ['technicians'],
+    queryFn: async () => {
+      if (isSessionTech) {
+        const res = await base44.functions.invoke('getCompanyData', { technician_email: sessionTechEmail, entity: 'technicians' });
+        return res.data?.data || [];
+      }
+      return base44.entities.Technician.list('-created_date');
+    },
+    enabled: isSessionTech || !!currentUser,
   });
 
   const myEmail = currentUser?.email || sessionTechEmail;
@@ -72,27 +83,40 @@ export default function GestionAusencias() {
     t.user_email === myEmail || t.email === myEmail
   );
   const isAdmin = currentUser?.role === 'admin' || myTechRecord?.is_admin === true;
+  // Ver las vacaciones de todos los compañeros: gerente o permiso concedido
+  const canSeeAll = isAdmin || myTechRecord?.permisos?.ver_vacaciones_todos === true;
 
   const { data: ausencias = [], isLoading } = useQuery({
-    queryKey: ['ausencias', myEmail, isAdmin, myTechRecord?.id],
+    queryKey: ['ausencias', myEmail, isSessionTech ? 'proxy' : 'direct', canSeeAll, myTechRecord?.id],
     queryFn: async () => {
+      // Sesión de técnico propio: siempre a través del proxy (RLS no aplica)
+      if (isSessionTech) {
+        if (canSeeAll) {
+          const res = await base44.functions.invoke('getCompanyData', { technician_email: sessionTechEmail, entity: 'ausencias_admin_list' });
+          return res.data?.data || [];
+        }
+        const res = await base44.functions.invoke('getCompanyData', { technician_email: sessionTechEmail, entity: 'ausencias_propias' });
+        return res.data?.data || [];
+      }
       const all = await base44.entities.Ausencia.list('-fecha_inicio', 200);
-      // Técnico normal: solo sus propias ausencias
-      if (!isAdmin) return all.filter(a => a.technician_email === myEmail);
-      // Admin con company_id (técnico con is_admin=true): solo su empresa
+      if (!canSeeAll) return all.filter(a => a.technician_email === myEmail);
+      // Admin con company_id: solo su empresa
       if (myTechRecord?.company_id) {
         return all.filter(a => {
           const tech = technicians.find(t => t.user_email === a.technician_email || t.email === a.technician_email);
           return tech?.company_id === myTechRecord.company_id;
         });
       }
-      // Admin Base44 sin company_id: ve todo
       if (currentUser?.role === 'admin') return all;
-      // Fallback: solo las propias
       return all.filter(a => a.technician_email === myEmail);
     },
     enabled: !!myEmail,
   });
+
+  // Técnicos de la empresa (para el panel de equipo)
+  const companyTechs = technicians.filter(t =>
+    !myTechRecord?.company_id || t.company_id === myTechRecord.company_id
+  );
 
   // Calcular días de vacaciones disponibles (para técnicos)
   const vacacionesConfig = myTechRecord?.vacaciones_anuales ?? 22;
@@ -105,15 +129,6 @@ export default function GestionAusencias() {
   const pendientes = ausencias.filter(a => a.estado === 'pendiente');
   const aprobadas = ausencias.filter(a => a.estado === 'aprobada');
   const rechazadas = ausencias.filter(a => a.estado === 'rechazada');
-
-  const updateVacDiasMutation = useMutation({
-    mutationFn: ({ techId, dias }) => base44.entities.Technician.update(techId, { vacaciones_anuales: Number(dias) }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['technicians'] });
-      setEditingVacDias(null);
-      toast.success('Días de vacaciones actualizados');
-    },
-  });
 
   // Días ya comprometidos del trabajador al que se le registra la ausencia
   const targetTechNew = isAdmin && selectedTechForNew
@@ -137,17 +152,33 @@ export default function GestionAusencias() {
       if (t) { targetTech = t; targetEmail = t.email || t.user_email || ''; }
     }
 
-    await base44.entities.Ausencia.create({
-      technician_email: targetEmail,
-      technician_name: targetTech?.name || currentUser?.full_name || sessionTechName || targetEmail,
-      technician_id: targetTech?.id || '',
-      company_id: targetTech?.company_id || myTechRecord?.company_id || '',
+    const record = {
       tipo: newData.tipo,
       dias_solicitados: newData.dias,
       ...rango,
       ...(newData.motivo ? { motivo: newData.motivo } : {}),
       estado: isAdmin ? 'aprobada' : 'pendiente',
-    });
+    };
+    if (isSessionTech) {
+      if (targetEmail === sessionTechEmail && !isAdmin) {
+        await base44.functions.invoke('getCompanyData', {
+          technician_email: sessionTechEmail, entity: 'ausencia_self_create',
+          record: { tipo: newData.tipo, ...rango, dias_solicitados: newData.dias, motivo: newData.motivo || undefined },
+        });
+      } else {
+        await base44.functions.invoke('getCompanyData', {
+          technician_email: sessionTechEmail, entity: 'ausencia_create', target_email: targetEmail, record,
+        });
+      }
+    } else {
+      await base44.entities.Ausencia.create({
+        technician_email: targetEmail,
+        technician_name: targetTech?.name || currentUser?.full_name || sessionTechName || targetEmail,
+        technician_id: targetTech?.id || '',
+        company_id: targetTech?.company_id || myTechRecord?.company_id || '',
+        ...record,
+      });
+    }
     queryClient.invalidateQueries({ queryKey: ['ausencias'] });
     toast.success(isAdmin ? 'Ausencia registrada' : 'Solicitud enviada');
     setShowNewDialog(false);
@@ -157,7 +188,11 @@ export default function GestionAusencias() {
   };
 
   const handleEstado = async (ausencia, estado) => {
-    await base44.entities.Ausencia.update(ausencia.id, { estado });
+    if (isSessionTech) {
+      await base44.functions.invoke('getCompanyData', { technician_email: sessionTechEmail, entity: 'ausencia_update', record_id: ausencia.id, updates: { estado } });
+    } else {
+      await base44.entities.Ausencia.update(ausencia.id, { estado });
+    }
     queryClient.invalidateQueries({ queryKey: ['ausencias'] });
     notificar('vacacion_resuelta', {
       worker_email: ausencia.technician_email,
@@ -173,7 +208,11 @@ export default function GestionAusencias() {
   const handleDelete = async (ausencia) => {
     if (!confirm('¿Eliminar esta petición? No se puede deshacer.')) return;
     try {
-      await base44.entities.Ausencia.delete(ausencia.id);
+      if (isSessionTech) {
+        await base44.functions.invoke('getCompanyData', { technician_email: sessionTechEmail, entity: 'ausencia_delete', record_id: ausencia.id });
+      } else {
+        await base44.entities.Ausencia.delete(ausencia.id);
+      }
       queryClient.invalidateQueries({ queryKey: ['ausencias'] });
       toast.success('Petición eliminada');
     } catch { toast.error('Error al eliminar'); }
@@ -286,49 +325,16 @@ export default function GestionAusencias() {
           </Card>
         </div>
 
-        {/* Resumen vacaciones por técnico — solo admin */}
-        {isAdmin && technicians.length > 0 && (
-          <Card className="mb-4 p-4 bg-white border-0 shadow-sm">
-            <h3 className="text-sm font-semibold text-slate-700 mb-3">Días de vacaciones por técnico</h3>
-            <div className="space-y-2">
-              {technicians.filter(t => t.status !== 'inactive').map(t => {
-                const email = t.email || t.user_email || '';
-                const vacUsadas = ausencias.filter(a => a.technician_email === email && a.tipo === 'vacaciones' && a.estado === 'aprobada').reduce((s, a) => s + (a.dias_totales || 0), 0);
-                const vacTotal = t.vacaciones_anuales ?? 22;
-                const vacDisp = vacTotal - vacUsadas;
-                const isEd = editingVacDias?.techId === t.id;
-                return (
-                  <div key={t.id} className="flex items-center gap-3 py-1.5 border-b border-slate-100 last:border-0">
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-slate-700 truncate">{t.name}</p>
-                      <div className="flex items-center gap-2 mt-0.5">
-                        <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                          <div className="h-1.5 bg-blue-400 rounded-full transition-all" style={{ width: `${Math.min(100, (vacUsadas / vacTotal) * 100)}%` }} />
-                        </div>
-                        <span className={`text-xs font-medium whitespace-nowrap ${vacDisp < 3 ? 'text-red-500' : 'text-slate-500'}`}>{vacDisp}/{vacTotal} días disp.</span>
-                      </div>
-                    </div>
-                    {isEd ? (
-                      <div className="flex items-center gap-1 shrink-0">
-                        <Input type="number" min="0" max="60" value={editingVacDias.dias}
-                          onChange={e => setEditingVacDias(p => ({ ...p, dias: e.target.value }))}
-                          className="h-7 w-16 text-xs px-1" />
-                        <Button size="sm" className="h-7 text-xs bg-emerald-600 hover:bg-emerald-700 px-2"
-                          onClick={() => updateVacDiasMutation.mutate({ techId: t.id, dias: editingVacDias.dias })}>✓</Button>
-                        <Button size="sm" variant="outline" className="h-7 text-xs px-2"
-                          onClick={() => setEditingVacDias(null)}>✕</Button>
-                      </div>
-                    ) : (
-                      <Button size="sm" variant="ghost" className="h-7 text-xs text-slate-400 hover:text-slate-600 px-2 shrink-0"
-                        onClick={() => setEditingVacDias({ techId: t.id, dias: vacTotal })}>
-                        Editar
-                      </Button>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </Card>
+        {/* Vacaciones disfrutadas e historial por trabajador — gerente o permiso */}
+        {canSeeAll && companyTechs.length > 0 && (
+          <div className="mb-4">
+            <EquipoVacacionesPanel
+              technicians={companyTechs}
+              ausencias={ausencias}
+              canManage={isAdmin}
+              onEditDias={setConfigTech}
+            />
+          </div>
         )}
 
         {/* Botón nueva solicitud — visible para cualquier usuario (técnico o admin) */}
@@ -485,6 +491,15 @@ export default function GestionAusencias() {
             isSessionTech={!!sessionTechEmail}
             effectiveEmail={sessionTechEmail}
             onClose={() => setEditingAusencia(null)}
+          />
+        )}
+
+        {configTech && (
+          <EditVacacionesConfigModal
+            tech={configTech}
+            isSessionTech={isSessionTech}
+            effectiveEmail={sessionTechEmail}
+            onClose={() => setConfigTech(null)}
           />
         )}
       </div>

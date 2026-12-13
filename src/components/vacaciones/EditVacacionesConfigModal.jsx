@@ -32,6 +32,7 @@ export default function EditVacacionesConfigModal({ tech, isSessionTech, effecti
       queryClient.invalidateQueries({ queryKey: ['technicians'] });
       queryClient.invalidateQueries({ queryKey: ['technicians-proxy'] });
       queryClient.invalidateQueries({ queryKey: ['ausencias-company'] });
+      queryClient.invalidateQueries({ queryKey: ['ausencias'] });
       queryClient.invalidateQueries({ queryKey: ['estado-trabajadores'] });
       toast.success('Vacaciones actualizadas');
       onClose();
