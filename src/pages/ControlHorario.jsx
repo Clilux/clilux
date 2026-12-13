@@ -11,6 +11,7 @@ import NavHeader from '@/components/navigation/NavHeader';
 import { toast } from 'sonner';
 import { Clock, LogIn, LogOut, Coffee, ChevronLeft, ChevronRight, Download, Pencil, MapPin, History, Calendar, FileDown, CalendarClock, Navigation, ClipboardList } from 'lucide-react';
 import ParteTrabajoForm from '@/components/partes/ParteTrabajoForm';
+import PartesIAWizard from '@/components/partes/PartesIAWizard';
 import { jsPDF } from 'jspdf';
 import { format, parseISO, startOfMonth, endOfMonth, startOfWeek, endOfWeek, startOfYear, endOfYear } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -38,6 +39,7 @@ export default function ControlHorario() {
   const [confirmHora, setConfirmHora] = useState(null);
   const [showAtrasada, setShowAtrasada] = useState(false);
   const [pendienteFin, setPendienteFin] = useState(null);
+  const [partesIA, setPartesIA] = useState(null); // { registro, horas }
 
   // Detectar si hay sesión de técnico propio (no Base44)
   const sessionTechEmail = sessionStorage.getItem('technician_email');
@@ -220,12 +222,18 @@ export default function ControlHorario() {
         motivo,
       }] : [];
       const historial = [...(todayRecord.historial_modificaciones || []), ...historialEntry];
-      return updateRegistro(todayRecord.id, {
+      const res = await updateRegistro(todayRecord.id, {
         intervalos, hora_salida: hora, finalizada: true, ...calcs, historial_modificaciones: historial,
         ...(geo && { ubicacion_salida: `${geo.lat},${geo.lng}`, geopoints }),
       });
+      return { res, horas: calcs.horas_efectivas, registro: { ...todayRecord, horas_efectivas: calcs.horas_efectivas } };
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['registros-horario'] }); toast.success('Jornada finalizada'); },
+    onSuccess: (r) => {
+      queryClient.invalidateQueries({ queryKey: ['registros-horario'] });
+      toast.success('Jornada finalizada');
+      // Al terminar de fichar, ofrecer los partes del día
+      setPartesIA({ registro: r?.registro || todayRecord, horas: r?.horas });
+    },
     onError: () => setGeoLoading(false),
   });
 
@@ -658,6 +666,13 @@ export default function ControlHorario() {
         <ParteTrabajoForm
           registroHorario={parteRegistro}
           onClose={() => { setShowParte(false); setParteRegistro(null); }}
+        />
+      )}
+      {partesIA && (
+        <PartesIAWizard
+          registro={partesIA.registro}
+          horasSugeridas={partesIA.horas}
+          onClose={() => setPartesIA(null)}
         />
       )}
       {confirmHora && (
