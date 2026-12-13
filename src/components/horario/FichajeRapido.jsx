@@ -11,12 +11,14 @@ import { es } from 'date-fns/locale';
 import { toast } from 'sonner';
 import { calcularHoras, getGeoLocation } from '@/lib/horario-utils';
 import ConfirmarHoraFichaje from '@/components/horario/ConfirmarHoraFichaje';
+import PartesJornadaModal from '@/components/partes/PartesJornadaModal';
 
 export default function FichajeRapido({ currentUser, techRecord }) {
   const queryClient = useQueryClient();
   const todayStr = format(new Date(), 'yyyy-MM-dd');
   const [geoLoading, setGeoLoading] = useState(false);
   const [confirmHora, setConfirmHora] = useState(null);
+  const [partesJornada, setPartesJornada] = useState(null);
   const jornadaDiaria = techRecord?.horas_jornada_diaria || 8;
 
   const isSessionTech = !!sessionStorage.getItem('technician_email');
@@ -170,12 +172,17 @@ export default function FichajeRapido({ currentUser, techRecord }) {
         motivo,
       }] : [];
       const historial = [...(todayRecord.historial_modificaciones || []), ...historialEntry];
-      return updateRegistro(todayRecord.id, {
+      const res = await updateRegistro(todayRecord.id, {
         intervalos: updatedIntervalos, hora_salida: hora, finalizada: true, ...calcs, historial_modificaciones: historial,
         ...(geo && { ubicacion_salida: `${geo.lat},${geo.lng}`, geopoints }),
       });
+      return { res, horas: calcs.horas_efectivas, registro: { ...todayRecord, horas_efectivas: calcs.horas_efectivas } };
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['fichaje-hoy'] }); toast.success('Jornada finalizada'); },
+    onSuccess: (r) => {
+      queryClient.invalidateQueries({ queryKey: ['fichaje-hoy'] });
+      toast.success('Jornada finalizada');
+      setPartesJornada({ registro: r?.registro || todayRecord, horas: r?.horas });
+    },
     onError: () => { setGeoLoading(false); toast.error('Error al finalizar jornada'); },
   });
 
@@ -300,6 +307,17 @@ export default function FichajeRapido({ currentUser, techRecord }) {
             setConfirmHora(null);
             if (accion === 'inicio') inicioJornada.mutate({ hora: hora || horaActual, motivo: ajustada ? motivo : null, horaActual });
             else finJornada.mutate({ hora: hora || horaActual, motivo: ajustada ? motivo : null, horaActual });
+          }}
+        />
+      )}
+
+      {partesJornada && (
+        <PartesJornadaModal
+          registro={partesJornada.registro}
+          horasSugeridas={partesJornada.horas}
+          onClose={() => {
+            setPartesJornada(null);
+            queryClient.invalidateQueries({ queryKey: ['partes-jornada'] });
           }}
         />
       )}

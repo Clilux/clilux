@@ -11,7 +11,7 @@ import NavHeader from '@/components/navigation/NavHeader';
 import { toast } from 'sonner';
 import { Clock, LogIn, LogOut, Coffee, ChevronLeft, ChevronRight, Download, Pencil, MapPin, History, Calendar, FileDown, CalendarClock, Navigation, ClipboardList } from 'lucide-react';
 import ParteTrabajoForm from '@/components/partes/ParteTrabajoForm';
-import PartesIAWizard from '@/components/partes/PartesIAWizard';
+import PartesJornadaModal from '@/components/partes/PartesJornadaModal';
 import { jsPDF } from 'jspdf';
 import { format, parseISO, startOfMonth, endOfMonth, startOfWeek, endOfWeek, startOfYear, endOfYear } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -106,6 +106,22 @@ export default function ControlHorario() {
 
   const todayStr = format(new Date(), 'yyyy-MM-dd');
   const todayRecord = myRegistros.find(r => r.fecha === todayStr);
+
+  // Partes de hoy: si la jornada está cerrada y no hay partes, se recuerda rellenarlos
+  const { data: partesHoy = [] } = useQuery({
+    queryKey: ['partes-jornada', todayStr, effectiveEmail],
+    queryFn: async () => {
+      if (isSessionTech) {
+        const res = await base44.functions.invoke('getCompanyData', {
+          technician_email: effectiveEmail, entity: 'partes_list', desde: todayStr, hasta: todayStr,
+        });
+        return res.data?.data || [];
+      }
+      const list = await base44.entities.ParteTrabajo.filter({ technician_email: effectiveEmail, fecha: todayStr });
+      return Array.isArray(list) ? list : list.items || [];
+    },
+    enabled: !!effectiveEmail,
+  });
 
   // --- Mutations ---
 
@@ -386,6 +402,22 @@ export default function ControlHorario() {
   const renderTechnicianPanel = () => (
     <>
       <ComplianceBanner jornadaIniciada={!!todayRecord} />
+
+      {jornadaFinalizada && partesHoy.length === 0 && (
+        <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 mb-4 flex items-center gap-3">
+          <ClipboardList className="h-5 w-5 text-amber-600 flex-shrink-0" />
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-semibold text-amber-800">Te falta rellenar los partes de hoy</p>
+            <p className="text-xs text-amber-700 mt-0.5">
+              Reparte las {todayRecord?.horas_efectivas || 0} h fichadas entre los clientes en los que has estado.
+            </p>
+          </div>
+          <Button size="sm" onClick={() => setPartesIA({ registro: todayRecord, horas: todayRecord?.horas_efectivas })}
+            className="bg-amber-600 hover:bg-amber-700 text-white shrink-0">
+            Rellenar
+          </Button>
+        </div>
+      )}
 
       {requierePausa && (
         <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5 mb-4 flex items-start gap-2">
@@ -669,10 +701,10 @@ export default function ControlHorario() {
         />
       )}
       {partesIA && (
-        <PartesIAWizard
+        <PartesJornadaModal
           registro={partesIA.registro}
           horasSugeridas={partesIA.horas}
-          onClose={() => setPartesIA(null)}
+          onClose={() => { setPartesIA(null); queryClient.invalidateQueries({ queryKey: ['partes-jornada'] }); }}
         />
       )}
       {confirmHora && (
