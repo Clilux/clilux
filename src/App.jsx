@@ -38,6 +38,7 @@ import MiResumen from './pages/MiResumen';
 import PartesTrabajo from './pages/PartesTrabajo';
 import ErpHome from './pages/ErpHome';
 import ErpPresupuestos from './pages/ErpPresupuestos';
+import ErpPartes from './pages/ErpPartes';
 import ErpAlbaranes from './pages/ErpAlbaranes';
 import ErpPedidos from './pages/ErpPedidos';
 import ErpCompras from './pages/ErpCompras';
@@ -144,6 +145,7 @@ const AuthenticatedApp = () => {
       {/* ── Módulo ERP ── */}
       <Route path="/Erp" element={<LayoutWrapper currentPageName="Erp"><ErpHome /></LayoutWrapper>} />
       <Route path="/ErpPresupuestos" element={<LayoutWrapper currentPageName="ErpPresupuestos"><ErpPresupuestos /></LayoutWrapper>} />
+      <Route path="/ErpPartes" element={<LayoutWrapper currentPageName="ErpPartes"><ErpPartes /></LayoutWrapper>} />
       <Route path="/ErpAlbaranes" element={<LayoutWrapper currentPageName="ErpAlbaranes"><ErpAlbaranes /></LayoutWrapper>} />
       <Route path="/ErpPedidos" element={<LayoutWrapper currentPageName="ErpPedidos"><ErpPedidos /></LayoutWrapper>} />
       <Route path="/ErpCompras" element={<LayoutWrapper currentPageName="ErpCompras"><ErpCompras /></LayoutWrapper>} />

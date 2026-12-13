@@ -1,14 +1,16 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Card } from "@/components/ui/card";
-import { Loader2, FileText, ShoppingCart, Receipt, Truck, ChevronRight, Boxes, Package, ClipboardList, AlertTriangle } from 'lucide-react';
+import { Loader2, FileText, ShoppingCart, Receipt, Truck, ChevronRight, Boxes, Package, ClipboardList, ClipboardCheck, AlertTriangle } from 'lucide-react';
 import ErpLayout from '@/components/erp/ErpLayout';
 import { useErpData } from '@/hooks/useErpData';
+import { esParte } from '@/lib/partes';
 import { euros, bajoStockMinimo, stockActual, stockMinimo } from '@/lib/erp-config';
 
 const MODULOS = [
   { id: 'presupuestos', label: 'Presupuestos', ruta: '/ErpPresupuestos', icon: FileText, desc: 'Ofertas a clientes' },
-  { id: 'albaranes', label: 'Albaranes', ruta: '/ErpAlbaranes', icon: ClipboardList, desc: 'Partes de trabajo de Servicios' },
+  { id: 'partes', label: 'Partes', ruta: '/ErpPartes', icon: ClipboardCheck, desc: 'Trabajos internos del técnico' },
+  { id: 'albaranes', label: 'Albaranes', ruta: '/ErpAlbaranes', icon: ClipboardList, desc: 'Documentos para el cliente' },
   { id: 'pedidos', label: 'Pedidos', ruta: '/ErpPedidos', icon: ShoppingCart, desc: 'Compras a proveedores' },
   { id: 'compras', label: 'Compras', ruta: '/ErpCompras', icon: Receipt, desc: 'Facturas de proveedor' },
   { id: 'proveedores', label: 'Proveedores', ruta: '/ErpProveedores', icon: Truck, desc: 'Fichas y contactos' },
@@ -22,7 +24,8 @@ export default function ErpHome() {
   const pedidos = erp.pedidos || [];
   const compras = erp.compras || [];
   const proveedores = erp.proveedores || [];
-  const albaranes = erp.albaranes || [];
+  const partes = (erp.albaranes || []).filter(esParte);
+  const albaranes = (erp.albaranes || []).filter(a => !esParte(a));
 
   const articulosBajo = (erp.articulos || []).filter(bajoStockMinimo);
 
@@ -43,6 +46,7 @@ export default function ErpHome() {
   ];
 
   const conteo = {
+    partes: partes.length,
     albaranes: albaranes.length,
     presupuestos: presupuestos.length,
     pedidos: pedidos.length,

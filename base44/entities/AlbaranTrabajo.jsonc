@@ -4,16 +4,29 @@
   "properties": {
     "numero": {
       "type": "string",
-      "description": "N\u00ba de albar\u00e1n (auto-generado)"
+      "description": "N\u00ba de documento (auto-generado)"
+    },
+    "tipo_documento": {
+      "type": "string",
+      "enum": [
+        "parte",
+        "albaran"
+      ],
+      "default": "albaran",
+      "description": "parte = documento interno del t\u00e9cnico, nunca se env\u00eda al cliente. albaran = documento que se entrega y firma el cliente.",
+      "enumColors": [
+        "yellow",
+        "blue"
+      ]
     },
     "fecha": {
       "type": "string",
       "format": "date",
-      "description": "Fecha del albar\u00e1n"
+      "description": "Fecha del documento"
     },
     "titulo": {
       "type": "string",
-      "description": "T\u00edtulo / concepto del albar\u00e1n"
+      "description": "T\u00edtulo / concepto del documento"
     },
     "client_id": {
       "type": "string",
@@ -54,12 +67,12 @@
     },
     "capitulo": {
       "type": "string",
-      "description": "Cap\u00edtulo del albar\u00e1n"
+      "description": "Cap\u00edtulo del documento"
     },
     "lineas": {
       "type": "array",
       "default": [],
-      "description": "L\u00edneas del albar\u00e1n",
+      "description": "L\u00edneas del documento",
       "items": {
         "type": "object",
         "properties": {
@@ -109,16 +122,25 @@
     },
     "total": {
       "type": "number",
-      "description": "Total del albar\u00e1n"
+      "description": "Total del documento"
     },
     "estado": {
       "type": "string",
       "enum": [
         "borrador",
         "enviado",
-        "firmado"
+        "firmado",
+        "convertido"
       ],
       "default": "borrador"
+    },
+    "albaran_id": {
+      "type": "string",
+      "description": "En un parte: ID del albar\u00e1n generado a partir de \u00e9l (el parte ya no se env\u00eda al cliente)."
+    },
+    "parte_id": {
+      "type": "string",
+      "description": "En un albar\u00e1n: ID del parte de trabajo del que se gener\u00f3."
     },
     "firma_url": {
       "type": "string",
@@ -135,11 +157,11 @@
     },
     "documento_url": {
       "type": "string",
-      "description": "PDF generado del albar\u00e1n"
+      "description": "PDF generado del documento"
     },
     "tecnico_nombre": {
       "type": "string",
-      "description": "T\u00e9cnico que crea el albar\u00e1n"
+      "description": "T\u00e9cnico que crea el documento"
     },
     "tecnico_email": {
       "type": "string"
@@ -153,7 +175,7 @@
     },
     "origen_tipo": {
       "type": "string",
-      "description": "Tipo de documento del que se gener\u00f3 (presupuesto, albaran, pedido, compra)"
+      "description": "Tipo de documento del que se gener\u00f3 (parte, presupuesto, albaran, pedido, compra)"
     },
     "origen_id": {
       "type": "string",

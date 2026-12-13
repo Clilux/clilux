@@ -11,6 +11,7 @@ import AlbaranTrabajoForm from '@/components/trabajo/AlbaranTrabajoForm';
 import DeleteConfirmDialog from '@/components/ui/DeleteConfirmDialog';
 import ConvertirDocumentoModal from '@/components/erp/ConvertirDocumentoModal';
 import { useAlbaranesTrabajo } from '@/hooks/useAlbaranesTrabajo';
+import { esParte } from '@/lib/partes';
 import { euros } from '@/lib/erp-config';
 
 export default function ErpAlbaranes() {
@@ -25,7 +26,10 @@ export default function ErpAlbaranes() {
   const [convirtiendo, setConvirtiendo] = useState(null);
   const [search, setSearch] = useState('');
 
-  const filtered = albaranes.filter(a =>
+  // Los partes de trabajo son documentos internos: aquí solo se listan albaranes.
+  const soloAlbaranes = albaranes.filter(a => !esParte(a));
+
+  const filtered = soloAlbaranes.filter(a =>
     !search ||
     (a.numero || '').toLowerCase().includes(search.toLowerCase()) ||
     (a.titulo || '').toLowerCase().includes(search.toLowerCase()) ||
@@ -53,7 +57,7 @@ export default function ErpAlbaranes() {
         prefill={null}
         clients={clients}
         obras={obras}
-        existingCount={albaranes.length}
+        existingCount={soloAlbaranes.length}
         isSessionTech={isSessionTech}
         effectiveEmail={effEmail}
         techRecord={techRecord}
@@ -74,7 +78,7 @@ export default function ErpAlbaranes() {
           </div>
           <div>
             <h1 className="text-xl md:text-3xl font-bold text-slate-800">Albaranes</h1>
-            <p className="text-xs md:text-base text-slate-400">Los mismos partes de trabajo del módulo Servicios</p>
+            <p className="text-xs md:text-base text-slate-400">Documento que se entrega y firma el cliente</p>
           </div>
         </div>
         <Button className="bg-indigo-600 hover:bg-indigo-700 text-white" onClick={() => { setEditing(null); setView('form'); }}>
@@ -84,12 +88,12 @@ export default function ErpAlbaranes() {
 
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 mb-5">
         <Card className="p-4 border-0 shadow-sm">
-          <p className="text-2xl md:text-3xl font-bold text-slate-800">{albaranes.length}</p>
+          <p className="text-2xl md:text-3xl font-bold text-slate-800">{soloAlbaranes.length}</p>
           <p className="text-xs md:text-base text-slate-500">Albaranes registrados</p>
         </Card>
         <Card className="p-4 border-0 shadow-sm">
           <p className="text-2xl md:text-3xl font-bold text-emerald-700">
-            {albaranes.filter(a => a.estado === 'firmado').length}
+            {soloAlbaranes.filter(a => a.estado === 'firmado').length}
           </p>
           <p className="text-xs md:text-base text-slate-500">Firmados por el cliente</p>
         </Card>

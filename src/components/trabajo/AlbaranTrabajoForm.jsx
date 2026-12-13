@@ -23,8 +23,9 @@ const lineaVacia = () => ({ descripcion: '', cantidad: 1, unidad: 'ud', precio_u
 function round2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
 
 export default function AlbaranTrabajoForm({
-  record, prefill, clients, obras, existingCount, isSessionTech, effectiveEmail, techRecord, tecnicoNombre, onBack, onSaved,
+  record, prefill, clients, obras, existingCount, isSessionTech, effectiveEmail, techRecord, tecnicoNombre, onBack, onSaved, tipo = 'albaran',
 }) {
+  const esParte = tipo === 'parte';
   const isEdit = !!record;
   const [createdId, setCreatedId] = useState(null);
   const isEditView = isEdit || !!createdId;
@@ -85,7 +86,7 @@ export default function AlbaranTrabajoForm({
     enabled: stelEnabled && stelProductSearch.open && stelProductSearch.query.length >= 2,
   });
   const [form, setForm] = useState(() => ({
-    numero: record?.numero || `ALB-${new Date().getFullYear()}-${String((existingCount || 0) + 1).padStart(4, '0')}`,
+    numero: record?.numero || `${esParte ? 'PART' : 'ALB'}-${new Date().getFullYear()}-${String((existingCount || 0) + 1).padStart(4, '0')}`,
     fecha: record?.fecha || format(new Date(), 'yyyy-MM-dd'),
     titulo: record?.titulo || prefill?.titulo || '',
     client_id: record?.client_id || prefill?.client_id || '',
@@ -236,6 +237,7 @@ export default function AlbaranTrabajoForm({
     incident_id: form.incident_id || null,
     tecnico_nombre: tecnicoDoc,
     tecnico_email: effectiveEmail || '',
+    tipo_documento: esParte ? 'parte' : 'albaran',
     ...extra,
   });
 
@@ -249,14 +251,15 @@ export default function AlbaranTrabajoForm({
       const editing = isEdit || !!createdId;
       const payload = buildRecord(extra);
       const res = await onSaved(payload, editing, id);
-      if (!editing && res?.data?.id) setCreatedId(res.data.id);
+      const nuevoId = res?.data?.id || res?.data?.data?.id;
+      if (!editing && nuevoId) setCreatedId(nuevoId);
       if (res?.data) {
         setForm(p => ({ ...p, ...extra, documento_url: res.data.documento_url || p.documento_url, stel_albaran_id: res.data.stel_albaran_id || p.stel_albaran_id }));
       }
-      toast.success(editing ? 'Albarán actualizado' : 'Albarán creado');
+      toast.success(editing ? (esParte ? 'Parte actualizado' : 'Albarán actualizado') : (esParte ? 'Parte creado' : 'Albarán creado'));
       return res;
     } catch (e) {
-      toast.error('Error al guardar el albarán');
+      toast.error('Error al guardar el documento');
       return null;
     } finally {
       setSaving(false);
@@ -347,16 +350,24 @@ export default function AlbaranTrabajoForm({
   return (
     <div className="max-w-4xl mx-auto p-4 md:p-6 pb-24">
       <button onClick={onBack} className="flex items-center gap-1 text-slate-400 hover:text-slate-700 text-sm mb-4">
-        <ChevronLeft className="h-4 w-4" />Volver a albaranes
+        <ChevronLeft className="h-4 w-4" />{esParte ? 'Volver a partes' : 'Volver a albaranes'}
       </button>
 
-      <h1 className="text-xl font-bold text-slate-800 mb-4">{isEditView ? 'Editar albarán' : 'Nuevo albarán de trabajo'}</h1>
+      <h1 className="text-xl font-bold text-slate-800 mb-4">
+        {esParte ? (isEditView ? 'Editar parte de trabajo' : 'Nuevo parte de trabajo') : (isEditView ? 'Editar albarán' : 'Nuevo albarán de trabajo')}
+      </h1>
+
+      {esParte && (
+        <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-4">
+          Documento interno del técnico. No se envía al cliente: para entregarlo, conviértelo en albarán.
+        </p>
+      )}
 
       {/* Datos generales */}
       <Card className="p-4 bg-white border-0 shadow-sm mb-4 space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <Label className="text-xs">Nº albarán</Label>
+            <Label className="text-xs">{esParte ? 'Nº parte' : 'Nº albarán'}</Label>
             <Input value={form.numero} onChange={e => set('numero', e.target.value)} className="mt-1" />
           </div>
           <div>
@@ -393,10 +404,12 @@ export default function AlbaranTrabajoForm({
               <Input value={form.client_name} onChange={e => set('client_name', e.target.value)} placeholder="Nombre del cliente" className="mt-1" />
             )}
           </div>
-          <div>
-            <Label className="text-xs">Email cliente (para envío)</Label>
-            <Input type="email" value={form.client_email} onChange={e => set('client_email', e.target.value)} placeholder="cliente@email.com" className="mt-1" />
-          </div>
+          {!esParte && (
+            <div>
+              <Label className="text-xs">Email cliente (para envío)</Label>
+              <Input type="email" value={form.client_email} onChange={e => set('client_email', e.target.value)} placeholder="cliente@email.com" className="mt-1" />
+            </div>
+          )}
         </div>
         <div>
           <Label className="text-xs">Obra vinculada (genera gasto)</Label>
@@ -488,6 +501,7 @@ export default function AlbaranTrabajoForm({
       </Card>
 
       {/* Firma */}
+      {!esParte && (
       <Card className="p-4 bg-white border-0 shadow-sm mb-4">
         <h3 className="font-semibold text-slate-700 mb-1 flex items-center gap-2"><PenLine className="h-4 w-4 text-blue-600" />Firma del cliente</h3>
         {form.firma_url ? (
@@ -501,6 +515,7 @@ export default function AlbaranTrabajoForm({
         )}
         {signing && <p className="text-xs text-slate-400 mt-2 flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" />Guardando firma...</p>}
       </Card>
+      )}
 
       {/* Notas */}
       <Card className="p-4 bg-white border-0 shadow-sm mb-4">
@@ -512,17 +527,21 @@ export default function AlbaranTrabajoForm({
       <div className="flex flex-wrap gap-2 sticky bottom-0 bg-slate-50/90 backdrop-blur p-3 -mx-4 md:mx-0 rounded-t-xl border-t border-slate-200">
         <Button onClick={handleSave} disabled={saving} className="bg-blue-600 hover:bg-blue-700 text-white">
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4 mr-1" />}
-          {isEditView ? 'Guardar' : 'Crear albarán'}
+          {isEditView ? (esParte ? 'Guardar parte' : 'Guardar') : (esParte ? 'Crear parte' : 'Crear albarán')}
         </Button>
-        <Button variant="outline" onClick={generarPDF} disabled={generating}>
-          {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4 mr-1" />}
-          Generar PDF
-        </Button>
-        <Button variant="outline" onClick={enviarAlCliente} disabled={sending || generating}>
-          {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4 mr-1" />}
-          Enviar al cliente
-        </Button>
-        {stelEnabled && isEditView && (
+        {!esParte && (
+          <>
+            <Button variant="outline" onClick={generarPDF} disabled={generating}>
+              {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4 mr-1" />}
+              Generar PDF
+            </Button>
+            <Button variant="outline" onClick={enviarAlCliente} disabled={sending || generating}>
+              {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4 mr-1" />}
+              Enviar al cliente
+            </Button>
+          </>
+        )}
+        {stelEnabled && isEditView && !esParte && (
           form.stel_albaran_id ? (
             <Badge variant="outline" className="text-green-600 border-green-300 bg-green-50 px-3 py-1.5">
               <Cloud className="h-3.5 w-3.5 mr-1" />Vinculado STEL #{form.stel_albaran_id}

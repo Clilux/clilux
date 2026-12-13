@@ -11,10 +11,13 @@ const ESTADO = {
   borrador: { label: 'Borrador', color: 'bg-slate-100 text-slate-600' },
   enviado: { label: 'Enviado', color: 'bg-blue-100 text-blue-700' },
   firmado: { label: 'Firmado', color: 'bg-emerald-100 text-emerald-700' },
+  convertido: { label: 'Convertido', color: 'bg-emerald-100 text-emerald-700' },
 };
 
 export default function AlbaranTrabajoCard({ albaran, onEdit, onDelete, hideRates, onConvertir }) {
   const navigate = useNavigate();
+  const esParte = albaran.tipo_documento === 'parte';
+  const convertido = esParte && (!!albaran.albaran_id || albaran.estado === 'convertido');
   const est = ESTADO[albaran.estado] || ESTADO.borrador;
   const fecha = albaran.fecha && isValid(parseISO(albaran.fecha))
     ? format(parseISO(albaran.fecha), "d MMM yyyy", { locale: es })
@@ -27,6 +30,8 @@ export default function AlbaranTrabajoCard({ albaran, onEdit, onDelete, hideRate
           <div className="flex items-center gap-2 mb-1 flex-wrap">
             <span className="font-semibold text-slate-700 text-sm">{albaran.numero || 'Sin número'}</span>
             <Badge className={`${est.color} border-0 text-xs`}>{est.label}</Badge>
+            {esParte && !convertido && <Badge className="bg-amber-50 text-amber-700 border-0 text-xs">Parte interno</Badge>}
+            {esParte && convertido && <Badge className="bg-emerald-50 text-emerald-600 border-0 text-xs">Albarán generado</Badge>}
             {albaran.firma_url && <Badge className="bg-emerald-50 text-emerald-600 border-0 text-xs">Firmado</Badge>}
           </div>
           <p className="text-sm font-medium text-slate-800 truncate">{albaran.titulo}</p>
@@ -50,15 +55,15 @@ export default function AlbaranTrabajoCard({ albaran, onEdit, onDelete, hideRate
           {!hideRates && <p className="text-sm font-bold text-slate-800 mt-1">{(albaran.total || 0).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}</p>}
         </div>
         <div className="flex flex-col gap-1 shrink-0">
-          {onConvertir && (
+          {onConvertir && !convertido && (
             <Button size="sm" variant="ghost" className="h-8 text-xs text-indigo-600 gap-1" onClick={() => onConvertir(albaran)}>
-              <ArrowRightLeft className="h-3.5 w-3.5" />Convertir
+              <ArrowRightLeft className="h-3.5 w-3.5" />{esParte ? 'A albarán' : 'Convertir'}
             </Button>
           )}
           <Button size="sm" variant="ghost" className="h-8 text-xs text-blue-600 gap-1" onClick={() => onEdit(albaran)}>
             <Pencil className="h-3.5 w-3.5" />Editar
           </Button>
-          {albaran.documento_url && (
+          {albaran.documento_url && !esParte && (
             <a href={albaran.documento_url} target="_blank" rel="noopener noreferrer">
               <Button size="sm" variant="ghost" className="h-8 w-full text-xs text-slate-500 gap-1">
                 <Download className="h-3.5 w-3.5" />PDF

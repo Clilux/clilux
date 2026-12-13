@@ -115,10 +115,11 @@ export default function ObraDetail() {
       if (!obraId) return [];
       if (isSessionTech && effectiveEmail) {
         const res = await base44.functions.invoke('getCompanyData', { technician_email: effectiveEmail, entity: 'albaran_trabajo_by_obra', obra_id: obraId });
-        return res.data?.data || [];
+        // Los partes son internos: el gasto de la obra se cuenta con los albaranes.
+        return (res.data?.data || []).filter(a => a.tipo_documento !== 'parte');
       }
       const all = await base44.entities.AlbaranTrabajo.filter({ obra_id: obraId });
-      return all;
+      return all.filter(a => a.tipo_documento !== 'parte');
     },
     enabled: !!obraId,
   });
