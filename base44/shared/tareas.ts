@@ -94,7 +94,7 @@ export async function crearPresupuesto({ base44, tarea, cliente, user }) {
 }
 
 /** Analiza el texto de una solicitud y crea la tarea (+ presupuesto si reconoce al cliente). */
-export async function importarSolicitud({ base44, from = '', subject = '', body, emailId = '', user }) {
+export async function importarSolicitud({ base44, from = '', subject = '', body, emailId = '', user, clientId = '' }) {
   const clientesPage = await base44.entities.Client.filter({}, { limit: 300 });
   const clientes = clientesPage.items || [];
 
@@ -122,7 +122,7 @@ ${listaClientes || '(sin clientes cargados)'}`;
 
   const tipo = ['presupuesto', 'incidencia', 'tarea'].includes(res?.tipo) ? res.tipo : 'tarea';
   const titulo = String(res?.titulo || subject || 'Solicitud recibida').slice(0, 160);
-  const cliente = matchCliente(clientes, res?.cliente_nombre);
+  const cliente = (clientId ? clientes.find(c => c.id === clientId) : null) || matchCliente(clientes, res?.cliente_nombre);
 
   const tarea = await base44.entities.TareaPendiente.create({
     titulo,

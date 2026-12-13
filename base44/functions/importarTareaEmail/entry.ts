@@ -37,7 +37,7 @@ export default async function (req) {
     const cuerpo = String(payload.body || payload.texto || '').trim().slice(0, 12000);
     if (!cuerpo) return Response.json({ error: 'El correo no tiene texto' }, { status: 400 });
 
-    const res = await importarSolicitud({ base44, from, subject, body: cuerpo, user });
+    const res = await importarSolicitud({ base44, from, subject, body: cuerpo, user, clientId: payload.client_id || '' });
     return Response.json(res);
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });

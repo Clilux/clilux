@@ -3,7 +3,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, Plus, Search, FileText, Pencil, Trash2, Eye, Send, ArrowRightLeft } from 'lucide-react';
+import { Loader2, Plus, Search, FileText, Pencil, Trash2, Eye, Send, ArrowRightLeft, Mail } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { toast } from 'sonner';
@@ -14,6 +14,7 @@ import EnviarPresupuestoModal from '@/components/erp/EnviarPresupuestoModal';
 import DocumentoErpDetalle from '@/components/erp/DocumentoErpDetalle';
 import GenerarPedidoModal from '@/components/erp/GenerarPedidoModal';
 import ConvertirDocumentoModal from '@/components/erp/ConvertirDocumentoModal';
+import ImportarCorreoModal from '@/components/erp/ImportarCorreoModal';
 import { CONVERSIONES, TIPOS_DOC } from '@/lib/documentos-erp';
 import { useErpData } from '@/hooks/useErpData';
 import { DOCS, ESTADOS, euros, siguienteNumero } from '@/lib/erp-config';
@@ -35,6 +36,7 @@ export default function ErpDocumentoList({ tipo }) {
   const [pedidoDesde, setPedidoDesde] = useState(null);
   const [convirtiendo, setConvirtiendo] = useState(null);
   const [enviandoDoc, setEnviandoDoc] = useState(null);
+  const [importando, setImportando] = useState(false);
 
   const lista = erp[cfg.plural.toLowerCase()] || [];
   const estados = ESTADOS[tipo];
@@ -85,10 +87,32 @@ export default function ErpDocumentoList({ tipo }) {
             <p className="text-xs md:text-base text-slate-400">{lista.length} registrados</p>
           </div>
         </div>
-        <Button onClick={abrirNuevo} className="bg-indigo-600 hover:bg-indigo-700 text-white gap-2">
-          <Plus className="h-4 w-4" />Nuevo
-        </Button>
+        <div className="flex items-center gap-2 shrink-0">
+          {esPresupuesto && (
+            <Button
+              variant="outline"
+              onClick={() => setImportando(true)}
+              title="Pegar el correo de un cliente"
+              className="hidden sm:inline-flex gap-2 border-indigo-200 text-indigo-700 hover:bg-indigo-50 hover:text-indigo-800"
+            >
+              <Mail className="h-4 w-4" />Pegar correo
+            </Button>
+          )}
+          <Button onClick={abrirNuevo} className="bg-indigo-600 hover:bg-indigo-700 text-white gap-2">
+            <Plus className="h-4 w-4" />Nuevo
+          </Button>
+        </div>
       </div>
+
+      {esPresupuesto && (
+        <Button
+          variant="outline"
+          onClick={() => setImportando(true)}
+          className="sm:hidden w-full mb-4 gap-2 border-indigo-200 text-indigo-700 hover:bg-indigo-50 hover:text-indigo-800"
+        >
+          <Mail className="h-4 w-4" />Pegar correo y crear presupuesto
+        </Button>
+      )}
 
       <div className="flex gap-3 mb-4 flex-wrap">
         <div className="relative flex-1 min-w-[200px]">
@@ -216,6 +240,14 @@ export default function ErpDocumentoList({ tipo }) {
         tecnicoNombre={effectiveName}
         onSave={(record, id) => saveDocumento(tipo, record, id)}
       />
+
+      {esPresupuesto && importando && (
+        <ImportarCorreoModal
+          clients={clients}
+          onClose={() => setImportando(false)}
+          onCreated={async (p) => { await refresh(); setViendo(p); }}
+        />
+      )}
 
       {esPresupuesto && (
         <PresupuestoDetalle
