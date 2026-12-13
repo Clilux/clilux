@@ -118,7 +118,7 @@ export default function MisVacaciones() {
               Control de vacaciones y ausencias · {yearStr}
             </p>
             <div className="flex items-center gap-2 flex-wrap">
-              {tech?.permisos?.ver_vacaciones_todos && (
+              {(isAdmin || tech?.permisos?.ver_vacaciones_todos) && (
                 <Button variant="outline" onClick={() => navigate('/GestionAusencias')} className="border-brand-300 text-brand-700">
                   <Users className="h-4 w-4 mr-2" />
                   Ver vacaciones del equipo

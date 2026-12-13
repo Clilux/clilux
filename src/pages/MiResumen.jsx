@@ -11,7 +11,7 @@ import GraficoVacaciones from '@/components/resumen/GraficoVacaciones';
 import GraficoHorario from '@/components/resumen/GraficoHorario';
 import DisfrutadasDialog from '@/components/resumen/DisfrutadasDialog';
 import { Card } from '@/components/ui/card';
-import { CalendarDays, CheckCircle2, Timer, Briefcase } from 'lucide-react';
+import { CalendarDays, CheckCircle2, Timer, Briefcase, Users } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { diasLaborablesDe, diasDeAusencia } from '@/lib/vacaciones-utils';
@@ -74,6 +74,7 @@ export default function MiResumen() {
 
   const email = sessionTechEmail || base44User?.email || tech?.email || '';
   const isAdmin = (!isSessionTech && base44User?.role === 'admin') || tech?.is_admin === true;
+  const canSeeTeam = isAdmin || tech?.permisos?.ver_vacaciones_todos === true;
 
   const yearStr = String(new Date().getFullYear());
   const diasAnuales = tech?.vacaciones_anuales ?? DIAS_VACACIONES_DEFECTO;
@@ -167,7 +168,16 @@ export default function MiResumen() {
                 jornadaDiaria={jornadaDiaria}
               />
 
-              <div className="flex flex-wrap gap-2 pt-1">
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                {canSeeTeam && (
+                  <button
+                    onClick={() => navigate('/GestionAusencias')}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 px-3 py-2 rounded-lg shadow-sm"
+                  >
+                    <Users className="h-3.5 w-3.5" />
+                    Ver vacaciones del equipo
+                  </button>
+                )}
                 <button onClick={() => navigate('/MisVacaciones')} className="text-xs text-brand-600 hover:underline">Ver mis vacaciones →</button>
                 <span className="text-slate-300">·</span>
                 <button onClick={() => navigate('/ControlHorario')} className="text-xs text-brand-600 hover:underline">Ver mis fichajes →</button>
