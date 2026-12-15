@@ -61,8 +61,9 @@ export default async function (req: Request): Promise<Response> {
 
     // El catálogo es del módulo ERP: solo gerente o quien tenga el acceso concedido.
     if (session) {
-      const techs = await base44.asServiceRole.entities.Technician.filter({ email: session.email });
-      const tech = techs[0];
+      const email = (session.email || '').trim().toLowerCase();
+      const techs = await base44.asServiceRole.entities.Technician.list();
+      const tech = techs.find((t: any) => (t.email || '').trim().toLowerCase() === email);
       if (!tech || tech.status === 'inactive') {
         return Response.json({ error: 'Trabajador no encontrado o inactivo' }, { status: 403 });
       }

@@ -88,7 +88,10 @@ export default function ImportarCatalogoModal({ open, onClose, familias = [], on
       setFilas(lista);
       setPaso('preview');
     } catch (e) {
-      setError(e?.response?.data?.error || e.message || 'No se pudo procesar el documento');
+      const msg = e?.response?.data?.error || e.message || 'No se pudo procesar el documento';
+      setError(msg === 'No autenticado'
+        ? 'Tu sesión ha caducado. Vuelve a entrar en la app e inténtalo de nuevo.'
+        : msg);
       setPaso('config');
     }
   };
