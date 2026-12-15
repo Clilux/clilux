@@ -12,10 +12,12 @@ export default function ImageUploader({ value, onChange, label = 'Imagen' }) {
     if (!file) return;
     setUploading(true);
     try {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
-      onChange(file_url);
-    } catch {
-      toast.error('Error al subir la imagen');
+      const res = await base44.integrations.Core.UploadPublicFile({ file });
+      const url = res?.file_url || res?.data?.file_url;
+      if (!url) throw new Error('La imagen no se pudo guardar');
+      onChange(url);
+    } catch (e) {
+      toast.error(e?.message || 'Error al subir la imagen');
     } finally {
       setUploading(false);
       e.target.value = '';

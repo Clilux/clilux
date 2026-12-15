@@ -88,7 +88,10 @@ export default function ArticuloForm({ open, onClose, articulo, duplicando = fal
         stock_minimo: Number(form.stock_minimo) || 0,
         activo: true,
       }, articulo?.id);
+      toast.success('Artículo guardado');
       onClose();
+    } catch (e) {
+      toast.error(e?.message || 'No se pudo guardar el artículo');
     } finally {
       setSaving(false);
     }
