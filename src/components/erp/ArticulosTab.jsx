@@ -172,8 +172,9 @@ export default function ArticulosTab() {
                   )}
                 </div>
                 <div className="flex items-center gap-1 md:shrink-0">
-                  <Button size="sm" variant="ghost" className="h-8 w-8 p-0 text-slate-400 hover:text-indigo-700 hover:bg-indigo-50" title="Duplicar" onClick={() => duplicar(a)}>
+                  <Button size="sm" variant="outline" className="h-8 gap-1.5 border-indigo-300 text-indigo-700 hover:bg-indigo-50" title="Duplicar artículo" onClick={() => duplicar(a)}>
                     <Copy className="h-4 w-4" />
+                    <span className="text-xs font-semibold">Duplicar</span>
                   </Button>
                   <Button size="sm" variant="ghost" className="h-8 w-8 p-0 text-slate-400 hover:text-indigo-700 hover:bg-indigo-50" title="Editar" onClick={() => abrirEdicion(a)}>
                     <Pencil className="h-4 w-4" />
