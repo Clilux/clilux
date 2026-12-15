@@ -7,35 +7,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Loader2, Upload, Sparkles, Trash2, FileSpreadsheet } from 'lucide-react';
 import { toast } from 'sonner';
 import { base44 } from '@/api/base44Client';
+import { getSessionToken } from '@/lib/passwordHash';
 import { UNIDADES, euros, precioCompra, precioVenta } from '@/lib/erp-config';
 
-const ESQUEMA = {
-  type: 'object',
-  properties: {
-    articulos: {
-      type: 'array',
-      items: {
-        type: 'object',
-        properties: {
-          nombre: { type: 'string', description: 'Nombre del artículo o servicio' },
-          codigo: { type: 'string', description: 'Código o referencia del artículo' },
-          referencia_fabricante: { type: 'string', description: 'Referencia del fabricante tal cual figura en la tarifa' },
-          descripcion: { type: 'string', description: 'Descripción adicional' },
-          unidad: { type: 'string', description: 'Unidad de medida: ud, m, m2, m3, kg, l, h' },
-          pvp: { type: 'number', description: 'Precio unitario sin IVA' },
-          familia: { type: 'string', description: 'Familia o grupo del artículo' },
-          fabricante: { type: 'string', description: 'Marca o fabricante' },
-        },
-        required: ['nombre'],
-      },
-    },
-  },
-  required: ['articulos'],
-};
-
-const PROMPT = `Analiza el documento adjunto (tarifa, catálogo o listado de precios) y extrae TODOS los artículos que contenga.
-Para cada artículo devuelve: nombre, codigo (código del artículo si aparece), referencia_fabricante (la referencia del fabricante tal cual figura, es muy importante conservarla para futuras actualizaciones de tarifa), descripcion, unidad de medida, pvp (precio unitario sin IVA, en número), familia (grupo o capítulo al que pertenece) y fabricante (marca).
-Reglas: no inventes artículos que no estén en el documento; si un dato no aparece, déjalo vacío y pon 0 en el pvp; conserva los nombres tal cual figuran.`;
+const fileToBase64 = (file) => new Promise((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
+  reader.onerror = reject;
+  reader.readAsDataURL(file);
+});
 
 const num = (v) => {
   if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
@@ -90,28 +70,25 @@ export default function ImportarCatalogoModal({ open, onClose, familias = [], on
     setPaso('extrayendo');
     setError('');
     try {
-      const { file_url } = await base44.integrations.Core.UploadPublicFile({ file });
-      const esHoja = /\.(csv|xlsx|xls|json)$/i.test(file.name);
-      let salida;
-      if (esHoja) {
-        const res = await base44.integrations.Core.ExtractDataFromUploadedFile({ file_url, json_schema: ESQUEMA });
-        if (res?.status === 'error') throw new Error(res.details || 'No se pudo leer el fichero');
-        salida = res?.output;
-      } else {
-        salida = await base44.integrations.Core.InvokeLLM({
-          prompt: PROMPT,
-          file_urls: [file_url],
-          response_json_schema: ESQUEMA,
-        });
+      if (file.size > 20 * 1024 * 1024) {
+        throw new Error('El documento ocupa más de 20 MB. Divídelo en varios archivos más pequeños.');
       }
-      const lista = (salida?.articulos || (Array.isArray(salida) ? salida : []))
+      const file_base64 = await fileToBase64(file);
+      const res = await base44.functions.invoke('importarCatalogo', {
+        filename: file.name,
+        file_base64,
+        content_type: file.type || 'application/octet-stream',
+        session_token: getSessionToken(),
+      });
+      if (res.data?.error) throw new Error(res.data.error);
+      const lista = (res.data?.articulos || [])
         .map(normalizar)
         .filter(f => f.nombre);
       if (!lista.length) throw new Error('No se han reconocido artículos en el documento');
       setFilas(lista);
       setPaso('preview');
     } catch (e) {
-      setError(e.message || 'No se pudo procesar el documento');
+      setError(e?.response?.data?.error || e.message || 'No se pudo procesar el documento');
       setPaso('config');
     }
   };
