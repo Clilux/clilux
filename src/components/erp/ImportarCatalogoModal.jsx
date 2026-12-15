@@ -6,7 +6,6 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2, Upload, Sparkles, Trash2, FileSpreadsheet } from 'lucide-react';
 import { toast } from 'sonner';
-import { base44 } from '@/api/base44Client';
 import { getSessionToken } from '@/lib/passwordHash';
 import { UNIDADES, euros, precioCompra, precioVenta } from '@/lib/erp-config';
 
@@ -74,14 +73,25 @@ export default function ImportarCatalogoModal({ open, onClose, familias = [], on
         throw new Error('El documento ocupa más de 20 MB. Divídelo en varios archivos más pequeños.');
       }
       const file_base64 = await fileToBase64(file);
-      const res = await base44.functions.invoke('importarCatalogo', {
-        filename: file.name,
-        file_base64,
-        content_type: file.type || 'application/octet-stream',
-        session_token: getSessionToken(),
+      // Llamada directa al endpoint de la función: así la importación no depende
+      // de que el navegador tenga una sesión de plataforma válida (los técnicos
+      // entran con su propia sesión, no con cuenta de Base44).
+      const res = await fetch('/functions/importarCatalogo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          filename: file.name,
+          file_base64,
+          content_type: file.type || 'application/octet-stream',
+          session_token: getSessionToken(),
+        }),
       });
-      if (res.data?.error) throw new Error(res.data.error);
-      const lista = (res.data?.articulos || [])
+      let data = {};
+      try { data = await res.json(); } catch { data = {}; }
+      if (!res.ok || data?.error) {
+        throw new Error(data?.error || 'No se pudo procesar el documento (error ' + res.status + ')');
+      }
+      const lista = (data?.articulos || [])
         .map(normalizar)
         .filter(f => f.nombre);
       if (!lista.length) throw new Error('No se han reconocido artículos en el documento');
