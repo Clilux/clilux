@@ -194,6 +194,7 @@ export default function ArticulosTab() {
         onClose={cerrarForm}
         articulo={editando}
         duplicando={duplicando}
+        onDuplicate={() => duplicar(editando)}
         familias={familias}
         onSave={saveArticulo}
         onCreateFamilia={saveFamilia}

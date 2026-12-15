@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, Plus, AlertTriangle } from 'lucide-react';
+import { Loader2, Plus, AlertTriangle, Copy } from 'lucide-react';
 import { toast } from 'sonner';
 import { UNIDADES, euros, margenCompra, margenVenta, precioCompra, precioVenta } from '@/lib/erp-config';
 
@@ -26,7 +26,7 @@ const inicial = (a) => ({
 });
 
 /** Alta/edición de un artículo del catálogo. */
-export default function ArticuloForm({ open, onClose, articulo, duplicando = false, familias = [], onSave, onCreateFamilia }) {
+export default function ArticuloForm({ open, onClose, articulo, duplicando = false, familias = [], onSave, onCreateFamilia, onDuplicate }) {
   const [form, setForm] = useState(inicial(articulo));
   const [saving, setSaving] = useState(false);
   const [nueva, setNueva] = useState(false);
@@ -236,7 +236,12 @@ export default function ArticuloForm({ open, onClose, articulo, duplicando = fal
             )}
           </div>
 
-          <div className="flex justify-end gap-3 pt-1">
+          <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
+            {onDuplicate && articulo?.id && (
+              <Button variant="outline" onClick={onDuplicate} className="mr-auto border-indigo-300 text-indigo-700 hover:bg-indigo-50">
+                <Copy className="h-4 w-4 mr-2" />Duplicar
+              </Button>
+            )}
             <Button variant="outline" onClick={onClose}>Cancelar</Button>
             <Button onClick={guardar} disabled={!form.nombre.trim() || saving} className="bg-indigo-600 hover:bg-indigo-700 text-white">
               {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
