@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Loader2, Plus, AlertTriangle, Copy } from 'lucide-react';
 import { toast } from 'sonner';
 import { UNIDADES, euros, margenCompra, margenVenta, precioCompra, precioVenta } from '@/lib/erp-config';
+import ImageUploader from '@/components/ui/ImageUploader';
 
 const inicial = (a) => ({
   nombre: a?.nombre || '',
@@ -14,6 +15,7 @@ const inicial = (a) => ({
   referencia_fabricante: a?.referencia_fabricante || '',
   fabricante: a?.fabricante || '',
   descripcion: a?.descripcion || '',
+  foto_url: a?.foto_url || '',
   familia_id: a?.familia_id || '',
   familia: a?.familia || '',
   unidad: a?.unidad || 'ud',
@@ -72,6 +74,7 @@ export default function ArticuloForm({ open, onClose, articulo, duplicando = fal
         referencia_fabricante: form.referencia_fabricante.trim(),
         fabricante: form.fabricante.trim(),
         descripcion: form.descripcion,
+        foto_url: form.foto_url || '',
         familia_id: form.familia_id || '',
         familia: familia?.nombre || '',
         unidad: form.unidad,
@@ -182,6 +185,12 @@ export default function ArticuloForm({ open, onClose, articulo, duplicando = fal
               placeholder="Descripción del artículo..."
             />
           </div>
+
+          <ImageUploader
+            value={form.foto_url}
+            onChange={v => set('foto_url', v)}
+            label="Foto del artículo"
+          />
 
           <div className="grid grid-cols-3 gap-3">
             <div>

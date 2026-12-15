@@ -18,6 +18,10 @@
       "type": "string",
       "description": "Descripci\u00f3n del art\u00edculo"
     },
+    "foto_url": {
+      "type": "string",
+      "description": "Foto del art\u00edculo (URL p\u00fablica de la imagen)"
+    },
     "familia": {
       "type": "string",
       "description": "Familia del art\u00edculo"
