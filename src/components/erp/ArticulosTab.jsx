@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Loader2, Plus, Search, Package, Pencil, Trash2, Upload, AlertTriangle, Copy } from 'lucide-react';
 import { toast } from 'sonner';
 import ArticuloForm from '@/components/erp/ArticuloForm';
+import FotoArticulo from '@/components/erp/FotoArticulo';
 import ImportarCatalogoModal from '@/components/erp/ImportarCatalogoModal';
 import { useErpData } from '@/hooks/useErpData';
 import { euros, margenCompra, margenVenta, precioCompra, precioVenta, bajoStockMinimo, controlaStock, stockActual, stockMinimo } from '@/lib/erp-config';
@@ -129,13 +130,7 @@ export default function ArticulosTab() {
             <Card key={a.id} className="p-3.5 border-0 shadow-sm">
               <div className="flex flex-col md:flex-row md:items-center gap-3">
                 <div className="flex items-center gap-3 flex-1 min-w-0">
-                  {a.foto_url ? (
-                    <img src={a.foto_url} alt={a.nombre} className="h-14 w-14 md:h-16 md:w-16 rounded-lg object-cover border border-slate-200 shrink-0" />
-                  ) : (
-                    <div className="h-14 w-14 md:h-16 md:w-16 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
-                      <Package className="h-5 w-5 text-slate-300" />
-                    </div>
-                  )}
+                  <FotoArticulo articulo={a} onCambio={(url) => saveArticulo({ foto_url: url }, a.id)} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <p className="text-sm md:text-lg font-medium text-slate-800 truncate">{a.nombre}</p>
