@@ -3,7 +3,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, Plus, Search, Package, Pencil, Trash2, Upload, AlertTriangle } from 'lucide-react';
+import { Loader2, Plus, Search, Package, Pencil, Trash2, Upload, AlertTriangle, Copy } from 'lucide-react';
 import { toast } from 'sonner';
 import ArticuloForm from '@/components/erp/ArticuloForm';
 import ImportarCatalogoModal from '@/components/erp/ImportarCatalogoModal';
@@ -19,6 +19,21 @@ export default function ArticulosTab() {
   const [showForm, setShowForm] = useState(false);
   const [editando, setEditando] = useState(null);
   const [importando, setImportando] = useState(false);
+  const [duplicando, setDuplicando] = useState(false);
+
+  const abrirNuevo = () => { setEditando(null); setDuplicando(false); setShowForm(true); };
+  const abrirEdicion = (a) => { setEditando(a); setDuplicando(false); setShowForm(true); };
+  const duplicar = (a) => {
+    const copia = { ...a, nombre: `${a.nombre} (copia)` };
+    delete copia.id;
+    delete copia.created_date;
+    delete copia.updated_date;
+    delete copia.created_by_id;
+    setEditando(copia);
+    setDuplicando(true);
+    setShowForm(true);
+  };
+  const cerrarForm = () => { setShowForm(false); setDuplicando(false); };
 
   const articulos = erp.articulos || [];
   const familias = erp.familias || [];
@@ -60,7 +75,7 @@ export default function ArticulosTab() {
             <Upload className="h-4 w-4" />Importar catálogo
             <span className="text-[10px] font-semibold uppercase tracking-wide bg-amber-100 text-amber-700 rounded-full px-1.5 py-0.5">Beta</span>
           </Button>
-          <Button onClick={() => { setEditando(null); setShowForm(true); }} className="bg-indigo-600 hover:bg-indigo-700 text-white gap-2">
+          <Button onClick={abrirNuevo} className="bg-indigo-600 hover:bg-indigo-700 text-white gap-2">
             <Plus className="h-4 w-4" />Nuevo artículo
           </Button>
         </div>
@@ -104,7 +119,7 @@ export default function ArticulosTab() {
         <Card className="p-12 text-center border-0 shadow-sm">
           <Package className="h-12 w-12 text-slate-300 mx-auto mb-3" />
           <p className="text-slate-500 md:text-lg">No hay artículos que mostrar</p>
-          <Button onClick={() => { setEditando(null); setShowForm(true); }} className="mt-4 bg-indigo-600 hover:bg-indigo-700 text-white">
+          <Button onClick={abrirNuevo} className="mt-4 bg-indigo-600 hover:bg-indigo-700 text-white">
             <Plus className="h-4 w-4 mr-2" />Crear el primero
           </Button>
         </Card>
@@ -157,7 +172,10 @@ export default function ArticulosTab() {
                   )}
                 </div>
                 <div className="flex items-center gap-1 md:shrink-0">
-                  <Button size="sm" variant="ghost" className="h-8 w-8 p-0 text-slate-400 hover:text-indigo-700 hover:bg-indigo-50" title="Editar" onClick={() => { setEditando(a); setShowForm(true); }}>
+                  <Button size="sm" variant="ghost" className="h-8 w-8 p-0 text-slate-400 hover:text-indigo-700 hover:bg-indigo-50" title="Duplicar" onClick={() => duplicar(a)}>
+                    <Copy className="h-4 w-4" />
+                  </Button>
+                  <Button size="sm" variant="ghost" className="h-8 w-8 p-0 text-slate-400 hover:text-indigo-700 hover:bg-indigo-50" title="Editar" onClick={() => abrirEdicion(a)}>
                     <Pencil className="h-4 w-4" />
                   </Button>
                   <Button size="sm" variant="ghost" className="h-8 w-8 p-0 text-slate-300 hover:text-red-500 hover:bg-red-50" title="Eliminar" onClick={() => borrar(a)}>
@@ -172,8 +190,9 @@ export default function ArticulosTab() {
 
       <ArticuloForm
         open={showForm}
-        onClose={() => setShowForm(false)}
+        onClose={cerrarForm}
         articulo={editando}
+        duplicando={duplicando}
         familias={familias}
         onSave={saveArticulo}
         onCreateFamilia={saveFamilia}

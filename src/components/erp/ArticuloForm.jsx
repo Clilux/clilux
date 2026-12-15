@@ -26,7 +26,7 @@ const inicial = (a) => ({
 });
 
 /** Alta/edición de un artículo del catálogo. */
-export default function ArticuloForm({ open, onClose, articulo, familias = [], onSave, onCreateFamilia }) {
+export default function ArticuloForm({ open, onClose, articulo, duplicando = false, familias = [], onSave, onCreateFamilia }) {
   const [form, setForm] = useState(inicial(articulo));
   const [saving, setSaving] = useState(false);
   const [nueva, setNueva] = useState(false);
@@ -95,7 +95,7 @@ export default function ArticuloForm({ open, onClose, articulo, familias = [], o
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="w-full max-w-[95vw] md:max-w-2xl max-h-[92vh] overflow-y-auto overflow-x-hidden">
         <DialogHeader>
-          <DialogTitle className="text-xl">{articulo ? 'Editar artículo' : 'Nuevo artículo'}</DialogTitle>
+          <DialogTitle className="text-xl">{duplicando ? 'Duplicar artículo' : articulo ? 'Editar artículo' : 'Nuevo artículo'}</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4 pt-1">
@@ -240,7 +240,7 @@ export default function ArticuloForm({ open, onClose, articulo, familias = [], o
             <Button variant="outline" onClick={onClose}>Cancelar</Button>
             <Button onClick={guardar} disabled={!form.nombre.trim() || saving} className="bg-indigo-600 hover:bg-indigo-700 text-white">
               {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
-              {articulo ? 'Guardar cambios' : 'Crear artículo'}
+              {duplicando ? 'Crear copia' : articulo ? 'Guardar cambios' : 'Crear artículo'}
             </Button>
           </div>
         </div>
