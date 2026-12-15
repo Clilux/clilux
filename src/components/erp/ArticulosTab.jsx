@@ -128,23 +128,25 @@ export default function ArticulosTab() {
           {filtered.map(a => (
             <Card key={a.id} className="p-3.5 border-0 shadow-sm">
               <div className="flex flex-col md:flex-row md:items-center gap-3">
-                {a.foto_url ? (
-                  <img src={a.foto_url} alt={a.nombre} className="h-14 w-14 rounded-lg object-cover border border-slate-200 shrink-0" />
-                ) : (
-                  <div className="h-14 w-14 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
-                    <Package className="h-5 w-5 text-slate-300" />
+                <div className="flex items-center gap-3 flex-1 min-w-0">
+                  {a.foto_url ? (
+                    <img src={a.foto_url} alt={a.nombre} className="h-14 w-14 md:h-16 md:w-16 rounded-lg object-cover border border-slate-200 shrink-0" />
+                  ) : (
+                    <div className="h-14 w-14 md:h-16 md:w-16 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
+                      <Package className="h-5 w-5 text-slate-300" />
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm md:text-lg font-medium text-slate-800 truncate">{a.nombre}</p>
+                      {bajoStockMinimo(a) && (
+                        <span className="shrink-0 text-[10px] font-bold uppercase tracking-wide bg-red-100 text-red-700 rounded-full px-2 py-0.5">Falta stock</span>
+                      )}
+                    </div>
+                    <p className="text-xs md:text-sm text-slate-400 truncate">
+                      {[a.codigo, a.referencia_fabricante, a.fabricante, a.familia, a.unidad].filter(Boolean).join(' · ')}
+                    </p>
                   </div>
-                )}
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <p className="text-sm md:text-lg font-medium text-slate-800 truncate">{a.nombre}</p>
-                    {bajoStockMinimo(a) && (
-                      <span className="shrink-0 text-[10px] font-bold uppercase tracking-wide bg-red-100 text-red-700 rounded-full px-2 py-0.5">Falta stock</span>
-                    )}
-                  </div>
-                  <p className="text-xs md:text-sm text-slate-400 truncate">
-                    {[a.codigo, a.referencia_fabricante, a.fabricante, a.familia, a.unidad].filter(Boolean).join(' · ')}
-                  </p>
                 </div>
                 <div className="md:w-32 md:shrink-0">
                   <p className="text-[11px] md:text-sm text-slate-400">PVP</p>
