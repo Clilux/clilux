@@ -37,6 +37,58 @@ export function lineasConSubtotal(parte) {
   }));
 }
 
+/** Parte del ERP (abierto, aún no convertido en albarán). */
+export const parteAbierto = (doc) => esParte(doc) && doc?.estado !== 'convertido' && !doc?.albaran_id;
+
+/**
+ * Parte del ERP (AlbaranTrabajo tipo 'parte') a partir de lo que se registra en
+ * el fichaje: las horas fichadas son la línea del parte y las notas del día van
+ * en el propio documento. El precio queda a 0 hasta que se valore en el ERP.
+ */
+export function payloadParteJornada({ fecha, client, obra, horas, descripcion, notas, tecnicoNombre, numero }) {
+  const h = Number(horas) || 0;
+  const texto = (descripcion || '').trim();
+  const lineas = lineasConSubtotal([{
+    descripcion: texto || `Trabajos en ${client?.name || ''}`.trim(),
+    cantidad: h > 0 ? h : 1,
+    unidad: h > 0 ? 'h' : 'ud',
+    precio_unitario: 0,
+    descuento: 0,
+  }]);
+  return {
+    numero: numero || '',
+    tipo_documento: 'parte',
+    fecha,
+    titulo: `Parte ${fecha} · ${client?.name || ''}`.trim(),
+    client_id: client?.id || '',
+    client_name: client?.name || '',
+    client_email: client?.email || '',
+    obra_id: obra?.id || null,
+    obra_nombre: obra?.nombre || '',
+    lineas,
+    base_imponible: 0,
+    descuento_total: 0,
+    total: 0,
+    notas: notas || '',
+    estado: 'borrador',
+    tecnico_nombre: tecnicoNombre || '',
+  };
+}
+
+/**
+ * Funde en el parte existente el trabajo de otro compañero en el mismo cliente
+ * y día: se suman las líneas (horas y materiales) en un único documento.
+ */
+export function fusionarPartes(existente, nuevo) {
+  const lineas = lineasConSubtotal([...(existente?.lineas || []), ...(nuevo?.lineas || [])]);
+  const total = round2(lineas.reduce((s, l) => s + (Number(l.subtotal) || 0), 0));
+  const notas = [existente?.notas, nuevo?.notas]
+    .map(n => (n || '').trim())
+    .filter((n, i, arr) => n && arr.indexOf(n) === i)
+    .join('\n');
+  return { lineas, base_imponible: total, descuento_total: 0, total, notas };
+}
+
 /**
  * Payload del albarán que se genera desde un parte: mismas líneas, cliente y
  * obra, con la trazabilidad del parte de origen. El parte queda como

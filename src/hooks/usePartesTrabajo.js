@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { puedeVerCostesTrabajador, veTodoElEquipo } from '@/lib/permisos-trabajador';
+import { fusionarPartes, numeroParte, parteAbierto, payloadParteJornada } from '@/lib/partes';
 
 /**
  * Partes de trabajo: fuente única de datos para la página de partes, el formulario
@@ -113,34 +114,76 @@ export function usePartesTrabajo({ month, withPartes = true } = {}) {
     queryClient.invalidateQueries({ queryKey: ['partes-obra'] });
   };
 
+  /**
+   * El parte también entra en el módulo ERP (AlbaranTrabajo). Si ya hay un parte
+   * abierto del mismo día y cliente, el trabajo se funde en ese único documento.
+   */
+  const sincronizarParteErp = async ({ fecha, client_id, client_name, obra_id, obra_nombre, horas, descripcion, notas }) => {
+    if (!client_id) return;
+    const listado = useProxy
+      ? (await proxyCall({ entity: 'albaran_trabajo_list' })).data?.data || []
+      : await base44.entities.AlbaranTrabajo.list('-fecha');
+    const abiertos = listado.filter(parteAbierto);
+    const existente = abiertos.find(p => p.fecha === fecha && p.client_id === client_id);
+    const nuevo = {
+      ...payloadParteJornada({
+        fecha,
+        client: { id: client_id, name: client_name },
+        obra: { id: obra_id, nombre: obra_nombre },
+        horas,
+        descripcion,
+        notas,
+        tecnicoNombre: techRecord?.name || effName,
+      }),
+      tecnico_email: effEmail || '',
+    };
+    if (existente) {
+      const updates = fusionarPartes(existente, nuevo);
+      if (useProxy) await proxyCall({ entity: 'albaran_trabajo_update', record_id: existente.id, updates });
+      else await base44.entities.AlbaranTrabajo.update(existente.id, updates);
+    } else if (useProxy) {
+      await proxyCall({ entity: 'albaran_trabajo_create', record: { ...nuevo, numero: numeroParte(abiertos) } });
+    } else {
+      await base44.entities.AlbaranTrabajo.create({
+        ...nuevo,
+        numero: numeroParte(abiertos),
+        company_id: techRecord?.company_id || '',
+      });
+    }
+    queryClient.invalidateQueries({ queryKey: ['albaranes-trabajo'] });
+  };
+
   /** Crea o actualiza un parte. `id` presente = edición. */
   const saveParte = async (payload, { id, targetEmail } = {}) => {
     const numero = payload.numero || `PT-${Date.now().toString().slice(-6)}`;
+    let data;
     if (useProxy) {
       const res = id
         ? await proxyCall({ entity: 'parte_update', record_id: id, record: payload })
         : await proxyCall({ entity: 'parte_create', record: { ...payload, numero }, target_email: targetEmail || effEmail });
-      refresh();
-      return res.data;
+      data = res.data;
+    } else {
+      const emailDest = targetEmail || effEmail;
+      const dest = technicians.find(t => t.email === emailDest || t.user_email === emailDest) || techRecord;
+      const costeHora = Number(dest?.coste_hora) || 0;
+      const horas = Number(payload.horas) || 0;
+      const record = {
+        ...payload,
+        horas,
+        technician_id: dest?.id || '',
+        technician_name: dest?.name || effName,
+        technician_email: emailDest,
+        company_id: techRecord?.company_id || '',
+        coste_hora: costeHora,
+        coste_total: Math.round(horas * costeHora * 100) / 100,
+        created_by_name: effName,
+      };
+      data = id
+        ? await base44.entities.ParteTrabajo.update(id, record)
+        : await base44.entities.ParteTrabajo.create({ ...record, numero });
     }
-    const emailDest = targetEmail || effEmail;
-    const dest = technicians.find(t => t.email === emailDest || t.user_email === emailDest) || techRecord;
-    const costeHora = Number(dest?.coste_hora) || 0;
-    const horas = Number(payload.horas) || 0;
-    const record = {
-      ...payload,
-      horas,
-      technician_id: dest?.id || '',
-      technician_name: dest?.name || effName,
-      technician_email: emailDest,
-      company_id: techRecord?.company_id || '',
-      coste_hora: costeHora,
-      coste_total: Math.round(horas * costeHora * 100) / 100,
-      created_by_name: effName,
-    };
-    const data = id
-      ? await base44.entities.ParteTrabajo.update(id, record)
-      : await base44.entities.ParteTrabajo.create({ ...record, numero });
+    // Solo al crear: el parte del ERP se genera (o se funde) con el parte nuevo.
+    if (!id) await sincronizarParteErp(payload);
     refresh();
     return { data };
   };
