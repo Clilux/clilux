@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { FileText, Pencil, Download, Send, CheckCircle, HardHat, ArrowRightLeft, UserRound } from 'lucide-react';
+import { FileText, Pencil, Download, Send, CheckCircle, HardHat, ArrowRightLeft, UserRound, Receipt } from 'lucide-react';
 import { format, parseISO, isValid } from 'date-fns';
 import { es } from 'date-fns/locale';
 
@@ -14,7 +14,7 @@ const ESTADO = {
   convertido: { label: 'Convertido', color: 'bg-emerald-100 text-emerald-700' },
 };
 
-export default function AlbaranTrabajoCard({ albaran, onEdit, onDelete, hideRates, onConvertir }) {
+export default function AlbaranTrabajoCard({ albaran, onEdit, onDelete, hideRates, onConvertir, onFacturar }) {
   const navigate = useNavigate();
   const esParte = albaran.tipo_documento === 'parte';
   const convertido = esParte && (!!albaran.albaran_id || albaran.estado === 'convertido');
@@ -31,7 +31,7 @@ export default function AlbaranTrabajoCard({ albaran, onEdit, onDelete, hideRate
             <span className="font-semibold text-slate-700 text-sm">{albaran.numero || 'Sin número'}</span>
             <Badge className={`${est.color} border-0 text-xs`}>{est.label}</Badge>
             {esParte && !convertido && <Badge className="bg-amber-50 text-amber-700 border-0 text-xs">Parte interno</Badge>}
-            {esParte && convertido && <Badge className="bg-emerald-50 text-emerald-600 border-0 text-xs">Albarán generado</Badge>}
+            {esParte && albaran.albaran_id && <Badge className="bg-emerald-50 text-emerald-600 border-0 text-xs">Albarán generado</Badge>}
             {albaran.firma_url && <Badge className="bg-emerald-50 text-emerald-600 border-0 text-xs">Firmado</Badge>}
           </div>
           <p className="text-sm font-medium text-slate-800 truncate">{albaran.titulo}</p>
@@ -58,6 +58,11 @@ export default function AlbaranTrabajoCard({ albaran, onEdit, onDelete, hideRate
           {onConvertir && !convertido && (
             <Button size="sm" variant="ghost" className="h-8 text-xs text-indigo-600 gap-1" onClick={() => onConvertir(albaran)}>
               <ArrowRightLeft className="h-3.5 w-3.5" />{esParte ? 'A albarán' : 'Convertir'}
+            </Button>
+          )}
+          {onFacturar && !convertido && (
+            <Button size="sm" variant="ghost" className="h-8 text-xs text-emerald-600 gap-1" onClick={() => onFacturar(albaran)}>
+              <Receipt className="h-3.5 w-3.5" />Facturar
             </Button>
           )}
           <Button size="sm" variant="ghost" className="h-8 text-xs text-blue-600 gap-1" onClick={() => onEdit(albaran)}>

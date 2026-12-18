@@ -9,16 +9,16 @@ import { CONVERSIONES, TIPOS_DOC, normalizar, payloadDestino, siguienteNumeroDoc
 import { calcTotales, euros } from '@/lib/erp-config';
 
 /** Crea un documento a partir de otro (albarán ↔ presupuesto, pedido ↔ compra). */
-export default function ConvertirDocumentoModal({ open, onClose, origenTipo, origen, onConvertido }) {
+export default function ConvertirDocumentoModal({ open, onClose, origenTipo, origen, onConvertido, solo }) {
   const { erp, saveDocumento, effectiveEmail, myTechRecord } = useErpData();
   const [destino, setDestino] = useState('');
   const [creando, setCreando] = useState(false);
 
-  const opciones = CONVERSIONES[origenTipo] || [];
+  const opciones = solo || CONVERSIONES[origenTipo] || [];
 
   useEffect(() => {
-    if (open) setDestino((CONVERSIONES[origenTipo] || [])[0] || '');
-  }, [open, origenTipo]);
+    if (open) setDestino((solo || CONVERSIONES[origenTipo] || [])[0] || '');
+  }, [open, origenTipo, solo]);
 
   const o = normalizar(origen, origenTipo);
   const cfg = TIPOS_DOC[destino];

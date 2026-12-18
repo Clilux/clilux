@@ -22,11 +22,42 @@
     },
     "fecha_pago": {
       "type": "string",
-      "format": "date"
+      "format": "date",
+      "description": "Fecha l\u00edmite de pago de la factura de proveedor"
     },
     "pedido_id": {
       "type": "string",
       "description": "Pedido de origen (opcional)"
+    },
+    "factura_url": {
+      "type": "string",
+      "description": "Archivo de la factura real del proveedor (PDF o foto)"
+    },
+    "factura_nombre": {
+      "type": "string",
+      "description": "Nombre original del archivo de la factura"
+    },
+    "gasto_tipo": {
+      "type": "string",
+      "enum": [
+        "productos",
+        "gasolina",
+        "alquileres",
+        "seguros",
+        "inversiones",
+        "servicios",
+        "otros"
+      ],
+      "description": "Naturaleza del gasto: productos, gasolina, alquileres, seguros, inversiones, servicios u otros.",
+      "enumColors": [
+        "blue",
+        "yellow",
+        "purple",
+        "green",
+        "pink",
+        "gray",
+        "gray"
+      ]
     },
     "lineas": {
       "type": "array",
@@ -80,13 +111,49 @@
       ],
       "default": "transferencia"
     },
+    "pagos": {
+      "type": "array",
+      "default": [],
+      "description": "Pagos realizados al proveedor sobre esta factura",
+      "items": {
+        "type": "object",
+        "properties": {
+          "fecha": {
+            "type": "string",
+            "format": "date"
+          },
+          "importe": {
+            "type": "number"
+          },
+          "metodo": {
+            "type": "string"
+          },
+          "nota": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "importe_pagado": {
+      "type": "number",
+      "default": 0,
+      "description": "Suma de los pagos realizados"
+    },
     "estado": {
       "type": "string",
       "enum": [
         "pendiente",
-        "pagada"
+        "parcial",
+        "pagada",
+        "impagada"
       ],
-      "default": "pendiente"
+      "default": "pendiente",
+      "enumColors": [
+        "yellow",
+        "blue",
+        "green",
+        "red"
+      ]
     },
     "notas": {
       "type": "string"

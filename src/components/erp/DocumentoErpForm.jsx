@@ -8,6 +8,8 @@ import { Loader2 } from 'lucide-react';
 import LineasEditor from '@/components/erp/LineasEditor';
 import ArbolPresupuesto from '@/components/erp/ArbolPresupuesto';
 import { lineasDesdeArbol, migrarLineasAArbol } from '@/lib/presto-arbol';
+import { subirFotoObra } from '@/lib/obra-uploads';
+import { GASTOS } from '@/lib/finanzas';
 import { DOCS, ESTADOS, FORMAS_PAGO, IVA_DEFECTO, calcTotales } from '@/lib/erp-config';
 
 const hoy = () => new Date().toISOString().slice(0, 10);
@@ -19,6 +21,10 @@ const inicial = (tipo, numero) => ({
   fecha_validez: '',
   fecha_entrega: '',
   num_factura: '',
+  fecha_pago: '',
+  gasto_tipo: '',
+  factura_url: '',
+  factura_nombre: '',
   forma_pago: 'transferencia',
   estado: tipo === 'compra' ? 'pendiente' : 'borrador',
   iva: IVA_DEFECTO,
@@ -29,11 +35,24 @@ const inicial = (tipo, numero) => ({
 });
 
 /** Formulario de alta/edición de presupuestos, pedidos y compras. */
-export default function DocumentoErpForm({ tipo, open, onClose, registro, numero, clients = [], proveedores = [], articulos = [], familias = [], tecnicoNombre = '', onSave }) {
+export default function DocumentoErpForm({ tipo, open, onClose, registro, numero, clients = [], proveedores = [], articulos = [], familias = [], tecnicoNombre = '', isSessionTech = false, effectiveEmail = '', onSave }) {
   const cfg = DOCS[tipo];
   const esPresupuesto = tipo === 'presupuesto';
   const [form, setForm] = useState(inicial(tipo, numero));
   const [saving, setSaving] = useState(false);
+  const [subiendo, setSubiendo] = useState(false);
+
+  const adjuntarFactura = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setSubiendo(true);
+    try {
+      const url = await subirFotoObra(file, { isSessionTech, effectiveEmail });
+      setForm(p => ({ ...p, factura_url: url, factura_nombre: file.name }));
+    } finally {
+      setSubiendo(false);
+    }
+  };
 
   // El árbol es la fuente de verdad del presupuesto; `lineas` se mantiene aplanada
   const cambiarArbol = (nuevoArbol) => setForm(p => ({ ...p, arbol: nuevoArbol, lineas: lineasDesdeArbol(nuevoArbol) }));
@@ -103,6 +122,10 @@ export default function DocumentoErpForm({ tipo, open, onClose, registro, numero
             proveedor_id: form._partyId,
             proveedor_nombre: partidoNombre,
             num_factura: form.num_factura,
+            fecha_pago: form.fecha_pago || null,
+            gasto_tipo: form.gasto_tipo || undefined,
+            factura_url: form.factura_url || '',
+            factura_nombre: form.factura_nombre || '',
             forma_pago: form.forma_pago,
             estado: form.estado,
             notas: form.notas,
@@ -199,7 +222,45 @@ export default function DocumentoErpForm({ tipo, open, onClose, registro, numero
                 </Select>
               </div>
             )}
+
+            {tipo === 'compra' && (
+              <>
+                <div>
+                  <Label>Tipo de gasto</Label>
+                  <Select value={form.gasto_tipo || ''} onValueChange={v => setForm(p => ({ ...p, gasto_tipo: v }))}>
+                    <SelectTrigger className="mt-1"><SelectValue placeholder="Clasificar gasto..." /></SelectTrigger>
+                    <SelectContent>
+                      {Object.entries(GASTOS).map(([k, v]) => <SelectItem key={k} value={k}>{v.label}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label>Fecha de pago</Label>
+                  <Input type="date" value={form.fecha_pago || ''} onChange={e => setForm(p => ({ ...p, fecha_pago: e.target.value }))} className="mt-1" />
+                </div>
+              </>
+            )}
           </div>
+
+          {tipo === 'compra' && (
+            <div className="rounded-xl border border-slate-200 p-3">
+              <Label className="text-xs">Factura real del proveedor</Label>
+              <div className="flex items-center gap-3 mt-1.5 flex-wrap">
+                <input
+                  type="file"
+                  accept="application/pdf,image/*"
+                  onChange={adjuntarFactura}
+                  className="text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-slate-700"
+                />
+                {subiendo && <span className="text-xs text-slate-400 flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" />Subiendo...</span>}
+                {form.factura_url && !subiendo && (
+                  <a href={form.factura_url} target="_blank" rel="noopener noreferrer" className="text-xs text-indigo-600 hover:underline truncate max-w-[280px]">
+                    {form.factura_nombre || 'Ver factura adjunta'}
+                  </a>
+                )}
+              </div>
+            </div>
+          )}
 
           {esPresupuesto ? (
             <ArbolPresupuesto

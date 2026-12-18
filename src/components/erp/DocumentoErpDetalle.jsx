@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Pencil, FileText } from 'lucide-react';
 import { ESTADOS, euros } from '@/lib/erp-config';
+import { GASTOS, pagadoDe, saldoCompra } from '@/lib/finanzas';
 
 const fecha = (f) => {
   if (!f) return '—';
@@ -59,6 +60,26 @@ export default function DocumentoErpDetalle({ open, onClose, tipo, documento, pr
                 <p className="font-medium text-slate-800">{d.num_factura}</p>
               </div>
             )}
+            {tipo === 'compra' && d.gasto_tipo && (
+              <div>
+                <p className="text-xs text-slate-500">Tipo de gasto</p>
+                <p className="font-medium text-slate-800">{GASTOS[d.gasto_tipo]?.label || d.gasto_tipo}</p>
+              </div>
+            )}
+            {tipo === 'compra' && d.fecha_pago && (
+              <div>
+                <p className="text-xs text-slate-500">Fecha de pago</p>
+                <p className="font-medium text-slate-800">{fecha(d.fecha_pago)}</p>
+              </div>
+            )}
+            {tipo === 'compra' && d.factura_url && (
+              <div>
+                <p className="text-xs text-slate-500">Factura adjunta</p>
+                <a href={d.factura_url} target="_blank" rel="noopener noreferrer" className="font-medium text-indigo-600 hover:underline">
+                  {d.factura_nombre || 'Ver archivo'}
+                </a>
+              </div>
+            )}
             {d.obra_nombre && (
               <div>
                 <p className="text-xs text-slate-500">Obra</p>
@@ -101,6 +122,24 @@ export default function DocumentoErpDetalle({ open, onClose, tipo, documento, pr
               </div>
             </div>
           </div>
+
+          {tipo === 'compra' && (
+            <div className="rounded-xl border border-slate-200 overflow-hidden">
+              <p className="px-3 py-2 bg-slate-50 text-xs font-semibold text-slate-500">Pagos al proveedor</p>
+              {(d.pagos || []).length === 0 ? (
+                <p className="px-3 py-3 text-sm text-slate-400">Todavía no hay pagos registrados.</p>
+              ) : (d.pagos || []).map((p, i) => (
+                <div key={i} className="flex items-center justify-between px-3 py-2 border-t border-slate-100 text-sm">
+                  <span className="text-slate-500">{fecha(p.fecha)} · {p.metodo || '—'}{p.nota ? ` · ${p.nota}` : ''}</span>
+                  <span className="font-medium text-slate-800">{euros(p.importe)}</span>
+                </div>
+              ))}
+              <div className="flex items-center justify-between px-3 py-2 border-t border-slate-200 bg-slate-50 text-sm">
+                <span className="text-slate-600">Pagado / pendiente</span>
+                <span className="font-semibold text-slate-800">{euros(pagadoDe(d))} / {euros(saldoCompra(d))}</span>
+              </div>
+            </div>
+          )}
 
           {d.notas && (
             <div className="rounded-xl bg-slate-50 p-4">

@@ -10,26 +10,38 @@
       "type": "string",
       "description": "ID del cliente"
     },
+    "cliente_nombre": {
+      "type": "string",
+      "description": "Nombre del cliente (desnormalizado)"
+    },
+    "client_email": {
+      "type": "string",
+      "description": "Email del cliente para el env\u00edo"
+    },
     "fecha": {
       "type": "string",
       "format": "date",
       "description": "Fecha de emisi\u00f3n"
     },
-    "albaran_id": {
+    "fecha_cobro": {
       "type": "string",
-      "description": "ID del albar\u00e1n origen"
-    },
-    "presupuesto_id": {
-      "type": "string",
-      "description": "ID del presupuesto origen"
+      "format": "date",
+      "description": "Fecha l\u00edmite de cobro (vencimiento). Al llegar, la factura se marca como vencida."
     },
     "lineas": {
       "type": "array",
       "items": {
         "type": "object",
         "properties": {
+          "codigo": {
+            "type": "string"
+          },
           "concepto": {
             "type": "string"
+          },
+          "unidad": {
+            "type": "string",
+            "default": "ud"
           },
           "cantidad": {
             "type": "number"
@@ -63,11 +75,83 @@
         "contado",
         "transferencia",
         "tarjeta",
+        "confirming",
+        "pagare",
         "financiado"
       ],
       "default": "transferencia"
     },
+    "estado_cobro": {
+      "type": "string",
+      "enum": [
+        "pendiente",
+        "parcial",
+        "aplazado",
+        "cobrada",
+        "impagada"
+      ],
+      "default": "pendiente",
+      "description": "Estado del cobro. 'aplazado' = hay confirming o pagar\u00e9; 'impagada' se marca a mano cuando el cliente no paga.",
+      "enumColors": [
+        "yellow",
+        "blue",
+        "purple",
+        "green",
+        "red"
+      ]
+    },
+    "importe_cobrado": {
+      "type": "number",
+      "default": 0,
+      "description": "Suma de los pagos recibidos"
+    },
+    "pagos": {
+      "type": "array",
+      "default": [],
+      "description": "Cobros recibidos de la factura (uno o varios, incluidos los adelantos parciales)",
+      "items": {
+        "type": "object",
+        "properties": {
+          "fecha": {
+            "type": "string",
+            "format": "date"
+          },
+          "importe": {
+            "type": "number"
+          },
+          "metodo": {
+            "type": "string"
+          },
+          "nota": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "albaran_id": {
+      "type": "string",
+      "description": "ID del albar\u00e1n origen"
+    },
+    "presupuesto_id": {
+      "type": "string",
+      "description": "ID del presupuesto origen"
+    },
+    "origen_tipo": {
+      "type": "string",
+      "description": "Tipo de documento del que se gener\u00f3 (albaran, parte, presupuesto)"
+    },
+    "origen_id": {
+      "type": "string",
+      "description": "ID del documento de origen"
+    },
+    "origen_numero": {
+      "type": "string",
+      "description": "N\u00famero del documento de origen"
+    },
     "observaciones": {
+      "type": "string"
+    },
+    "notas": {
       "type": "string"
     },
     "status": {
@@ -78,7 +162,14 @@
         "vencida",
         "anulada"
       ],
-      "default": "emitida"
+      "default": "emitida",
+      "description": "Estado contable de la factura (lo usan los res\u00famenes econ\u00f3micos del cliente)."
+    },
+    "company_id": {
+      "type": "string"
+    },
+    "created_by_name": {
+      "type": "string"
     },
     "verifactu_enviado": {
       "type": "boolean",

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Boxes, LayoutDashboard, FileText, ShoppingCart, Receipt, Truck, Package, ClipboardList, ClipboardCheck } from 'lucide-react';
+import { Boxes, LayoutDashboard, FileText, ShoppingCart, Receipt, Truck, Package, ClipboardList, ClipboardCheck, Euro, Scale } from 'lucide-react';
 import ModoSwitchButton from '@/components/modo/ModoSwitchButton';
 import ErpAccessGuard from '@/components/erp/ErpAccessGuard';
 
@@ -11,6 +11,8 @@ const NAV = [
   { id: 'albaranes', label: 'Albaranes', ruta: '/ErpAlbaranes', icon: ClipboardList },
   { id: 'pedidos', label: 'Pedidos', ruta: '/ErpPedidos', icon: ShoppingCart },
   { id: 'compras', label: 'Compras', ruta: '/ErpCompras', icon: Receipt },
+  { id: 'facturas', label: 'Facturas', ruta: '/ErpFacturas', icon: Euro },
+  { id: 'balance', label: 'Balance', ruta: '/ErpBalance', icon: Scale },
   { id: 'proveedores', label: 'Proveedores', ruta: '/ErpProveedores', icon: Truck },
   { id: 'articulos', label: 'Artículos', ruta: '/ErpArticulos', icon: Package },
 ];

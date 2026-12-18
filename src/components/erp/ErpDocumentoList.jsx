@@ -3,7 +3,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, Plus, Search, FileText, Pencil, Trash2, Eye, Send, ArrowRightLeft, Mail } from 'lucide-react';
+import { Loader2, Plus, Search, FileText, Pencil, Trash2, Eye, Send, ArrowRightLeft, Mail, FileUp, Banknote, AlertTriangle } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { toast } from 'sonner';
@@ -15,6 +15,10 @@ import DocumentoErpDetalle from '@/components/erp/DocumentoErpDetalle';
 import GenerarPedidoModal from '@/components/erp/GenerarPedidoModal';
 import ConvertirDocumentoModal from '@/components/erp/ConvertirDocumentoModal';
 import ImportarCorreoModal from '@/components/erp/ImportarCorreoModal';
+import ImportarFacturaCompraModal from '@/components/erp/ImportarFacturaCompraModal';
+import GastosComprasTab from '@/components/erp/GastosComprasTab';
+import RegistrarPagoModal from '@/components/erp/RegistrarPagoModal';
+import { GASTOS, diasVencidaCompra, pagadoDe, saldoCompra } from '@/lib/finanzas';
 import { CONVERSIONES, TIPOS_DOC } from '@/lib/documentos-erp';
 import { useErpData } from '@/hooks/useErpData';
 import { DOCS, ESTADOS, euros, siguienteNumero } from '@/lib/erp-config';
@@ -27,9 +31,12 @@ const fecha = (f) => {
 /** Lista genérica de documentos ERP (presupuestos, pedidos o compras). */
 export default function ErpDocumentoList({ tipo }) {
   const cfg = DOCS[tipo];
-  const { erp, clients, empresa, isLoading, saveDocumento, deleteDocumento, refresh, effectiveEmail, effectiveName } = useErpData();
+  const { erp, clients, empresa, isLoading, saveDocumento, deleteDocumento, refresh, effectiveEmail, effectiveName, myTechRecord, isSessionTech } = useErpData();
   const [search, setSearch] = useState('');
   const [filtro, setFiltro] = useState('all');
+  const [tab, setTab] = useState('lista');
+  const [importandoFactura, setImportandoFactura] = useState(false);
+  const [pagando, setPagando] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [editando, setEditando] = useState(null);
   const [viendo, setViendo] = useState(null);
@@ -41,6 +48,8 @@ export default function ErpDocumentoList({ tipo }) {
   const lista = erp[cfg.plural.toLowerCase()] || [];
   const estados = ESTADOS[tipo];
   const esPresupuesto = tipo === 'presupuesto';
+  const esCompra = tipo === 'compra';
+  const companyId = myTechRecord?.company_id || clients[0]?.company_id || '';
 
   const nombreParte = (d) => esPresupuesto ? (d.cliente_nombre || '—') : (d.proveedor_nombre || '—');
   const estadoDe = (d) => d.estado || d.status || 'borrador';
@@ -75,6 +84,42 @@ export default function ErpDocumentoList({ tipo }) {
 
   const clienteDe = (d) => clients.find(c => c.id === d.client_id) || null;
 
+  // Clasificación del gasto de una compra (gasolina, alquileres, productos...).
+  const clasificarGasto = async (c, gasto_tipo) => {
+    try {
+      await saveDocumento('compra', { gasto_tipo }, c.id);
+    } catch (e) {
+      toast.error(e.message || 'No se pudo clasificar el gasto');
+    }
+  };
+
+  // Los pagos mandan: el estado de la compra se ajusta al importe pagado.
+  const guardarPago = async (pagos) => {
+    if (!pagando) return;
+    const pagado = pagadoDe({ pagos });
+    const total = Number(pagando.total) || 0;
+    const estado = pagado >= total && total > 0
+      ? 'pagada'
+      : pagando.estado === 'impagada' ? 'impagada' : pagado > 0 ? 'parcial' : 'pendiente';
+    try {
+      await saveDocumento('compra', { pagos, importe_pagado: pagado, estado }, pagando.id);
+      setPagando(null);
+      toast.success('Pagos actualizados');
+    } catch (e) {
+      toast.error(e.message || 'No se pudieron guardar los pagos');
+    }
+  };
+
+  const crearDesdeFactura = async (record) => {
+    await saveDocumento('compra', {
+      ...record,
+      numero: siguienteNumero('FAC', lista),
+      company_id: companyId,
+      created_by_name: effectiveName,
+    });
+    await refresh();
+  };
+
   return (
     <ErpLayout active={cfg.plural.toLowerCase()}>
       <div className="flex items-center justify-between gap-3 mb-5">
@@ -98,6 +143,16 @@ export default function ErpDocumentoList({ tipo }) {
               <Mail className="h-4 w-4" />Pegar correo
             </Button>
           )}
+          {esCompra && (
+            <Button
+              variant="outline"
+              onClick={() => setImportandoFactura(true)}
+              title="Adjuntar la factura del proveedor y leer sus líneas"
+              className="gap-2 border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+            >
+              <FileUp className="h-4 w-4" />Importar factura
+            </Button>
+          )}
           <Button onClick={abrirNuevo} className="bg-indigo-600 hover:bg-indigo-700 text-white gap-2">
             <Plus className="h-4 w-4" />Nuevo
           </Button>
@@ -114,6 +169,30 @@ export default function ErpDocumentoList({ tipo }) {
         </Button>
       )}
 
+      {esCompra && (
+        <div className="flex gap-1 mb-4 bg-white rounded-xl p-1 shadow-sm w-fit">
+          <Button
+            size="sm"
+            variant="ghost"
+            className={tab === 'lista' ? 'bg-indigo-600 hover:bg-indigo-700 text-white' : 'text-slate-600'}
+            onClick={() => setTab('lista')}
+          >
+            Facturas de compra
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            className={tab === 'gastos' ? 'bg-indigo-600 hover:bg-indigo-700 text-white' : 'text-slate-600'}
+            onClick={() => setTab('gastos')}
+          >
+            Gastos
+          </Button>
+        </div>
+      )}
+
+      {esCompra && tab === 'gastos' && <GastosComprasTab compras={lista} onClasificar={clasificarGasto} />}
+
+      <div className={esCompra && tab === 'gastos' ? 'hidden' : ''}>
       <div className="flex gap-3 mb-4 flex-wrap">
         <div className="relative flex-1 min-w-[200px]">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
@@ -159,7 +238,7 @@ export default function ErpDocumentoList({ tipo }) {
               <Card
                 key={d.id}
                 onClick={() => setViendo(d)}
-                className="p-3.5 border-0 shadow-sm cursor-pointer hover:shadow-md transition-shadow"
+                className={`p-3.5 border-0 shadow-sm cursor-pointer hover:shadow-md transition-shadow ${esCompra && diasVencidaCompra(d) > 0 ? 'ring-2 ring-red-200 bg-red-50/40' : ''}`}
               >
                 <div className="flex flex-col md:flex-row md:items-center gap-3">
                   <div className="md:w-40 md:shrink-0 min-w-0">
@@ -170,9 +249,27 @@ export default function ErpDocumentoList({ tipo }) {
                     <p className="text-sm md:text-lg font-medium text-slate-800 truncate">{nombreParte(d)}</p>
                     {esPresupuesto ? (
                       <p className="text-xs md:text-sm text-slate-400 truncate">{d.titulo || 'Sin título'}</p>
-                    ) : (d.num_factura || d.obra_nombre) ? (
-                      <p className="text-xs md:text-sm text-slate-400 truncate">{d.num_factura ? `Factura ${d.num_factura}` : d.obra_nombre}</p>
-                    ) : null}
+                    ) : (
+                      <>
+                        {(d.num_factura || d.obra_nombre) && (
+                          <p className="text-xs md:text-sm text-slate-400 truncate">{d.num_factura ? `Factura ${d.num_factura}` : d.obra_nombre}</p>
+                        )}
+                        {esCompra && (
+                          <div className="text-xs text-slate-500 flex items-center gap-1.5 flex-wrap mt-0.5">
+                            {d.gasto_tipo && GASTOS[d.gasto_tipo] && (
+                              <span className={`px-1.5 py-0.5 rounded-full ${GASTOS[d.gasto_tipo].color}`}>{GASTOS[d.gasto_tipo].label}</span>
+                            )}
+                            <span>Pagado {euros(pagadoDe(d))} · Falta {euros(saldoCompra(d))}</span>
+                            {diasVencidaCompra(d) > 0 && (
+                              <span className="inline-flex items-center gap-1 text-red-600 font-medium">
+                                <AlertTriangle className="h-3 w-3" />Vencida {diasVencidaCompra(d)}d
+                              </span>
+                            )}
+                          </div>
+                        )}
+                        {esCompra && d.fecha_pago && <p className="text-[11px] text-slate-400">Pago previsto {d.fecha_pago}</p>}
+                      </>
+                    )}
                   </div>
                   <div className="md:w-28 md:shrink-0">
                     <p className="text-sm md:text-xl font-semibold text-slate-800">{euros(d.total)}</p>
@@ -204,6 +301,17 @@ export default function ErpDocumentoList({ tipo }) {
                         </Button>
                       </>
                     )}
+                    {esCompra && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-8 w-8 p-0 text-slate-400 hover:text-emerald-700 hover:bg-emerald-50"
+                        title="Registrar pagos"
+                        onClick={() => setPagando(d)}
+                      >
+                        <Banknote className="h-4 w-4" />
+                      </Button>
+                    )}
                     <Button
                       size="sm"
                       variant="ghost"
@@ -227,6 +335,8 @@ export default function ErpDocumentoList({ tipo }) {
         </div>
       )}
 
+      </div>
+
       <DocumentoErpForm
         tipo={tipo}
         open={showForm}
@@ -238,6 +348,8 @@ export default function ErpDocumentoList({ tipo }) {
         articulos={erp.articulos}
         familias={erp.familias}
         tecnicoNombre={effectiveName}
+        isSessionTech={isSessionTech}
+        effectiveEmail={effectiveEmail}
         onSave={(record, id) => saveDocumento(tipo, record, id)}
       />
 
@@ -303,6 +415,29 @@ export default function ErpDocumentoList({ tipo }) {
         origen={convirtiendo}
         onConvertido={refresh}
       />
+
+      {esCompra && (
+        <ImportarFacturaCompraModal
+          open={importandoFactura}
+          onClose={() => setImportandoFactura(false)}
+          proveedores={erp.proveedores || []}
+          isSessionTech={isSessionTech}
+          effectiveEmail={effectiveEmail}
+          onCreated={crearDesdeFactura}
+        />
+      )}
+
+      {esCompra && (
+        <RegistrarPagoModal
+          open={!!pagando}
+          onClose={() => setPagando(null)}
+          titulo={pagando?.numero}
+          total={pagando?.total || 0}
+          pagos={pagando?.pagos}
+          tipo="pago"
+          onSave={guardarPago}
+        />
+      )}
     </ErpLayout>
   );
 }

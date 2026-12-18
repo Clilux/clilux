@@ -9,6 +9,7 @@ import ErpLayout from '@/components/erp/ErpLayout';
 import AlbaranTrabajoCard from '@/components/trabajo/AlbaranTrabajoCard';
 import AlbaranTrabajoForm from '@/components/trabajo/AlbaranTrabajoForm';
 import ConvertirParteModal from '@/components/trabajo/ConvertirParteModal';
+import ConvertirDocumentoModal from '@/components/erp/ConvertirDocumentoModal';
 import DeleteConfirmDialog from '@/components/ui/DeleteConfirmDialog';
 import { useAlbaranesTrabajo } from '@/hooks/useAlbaranesTrabajo';
 import { esParte } from '@/lib/partes';
@@ -25,6 +26,7 @@ export default function ErpPartes() {
   const [editing, setEditing] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [convirtiendo, setConvirtiendo] = useState(null);
+  const [facturando, setFacturando] = useState(null);
   const [search, setSearch] = useState('');
 
   const partes = albaranes.filter(esParte);
@@ -147,6 +149,7 @@ export default function ErpPartes() {
               onEdit={(parte) => { setEditing(parte); setView('form'); }}
               onDelete={(parte) => setDeleteTarget(parte)}
               onConvertir={(parte) => setConvirtiendo(parte)}
+              onFacturar={(parte) => setFacturando(parte)}
             />
           ))}
         </div>
@@ -167,6 +170,19 @@ export default function ErpPartes() {
         albaranes={soloAlbaranes}
         onClose={() => setConvirtiendo(null)}
         onConvertir={convertir}
+      />
+
+      {/* El parte puede facturarse directamente, sin pasar por albarán. */}
+      <ConvertirDocumentoModal
+        open={!!facturando}
+        onClose={() => setFacturando(null)}
+        origenTipo="albaran"
+        origen={facturando}
+        solo={['factura']}
+        onConvertido={async () => {
+          if (facturando?.id) await saveAlbaran({ estado: 'convertido' }, true, facturando.id);
+          setFacturando(null);
+        }}
       />
     </ErpLayout>
   );

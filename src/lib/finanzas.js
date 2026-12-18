@@ -1,0 +1,131 @@
+// ── Cobros, pagos y balances del ERP ─────────────────────────────────
+// Un único sitio para calcular qué está facturado, qué se ha cobrado y qué
+// falta por cobrar (ventas) y lo mismo con los pagos a proveedores (compras).
+
+export const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+
+export const hoy = () => new Date().toISOString().slice(0, 10);
+
+/** Tipos de gasto con los que se clasifican las compras. */
+export const GASTOS = {
+  productos: { label: 'Productos', color: 'bg-blue-100 text-blue-700' },
+  gasolina: { label: 'Gasolina', color: 'bg-amber-100 text-amber-700' },
+  alquileres: { label: 'Alquileres', color: 'bg-violet-100 text-violet-700' },
+  seguros: { label: 'Seguros', color: 'bg-emerald-100 text-emerald-700' },
+  inversiones: { label: 'Inversiones', color: 'bg-pink-100 text-pink-700' },
+  servicios: { label: 'Servicios', color: 'bg-slate-100 text-slate-600' },
+  otros: { label: 'Otros', color: 'bg-slate-100 text-slate-600' },
+};
+
+/** Estados de cobro de una factura de venta. */
+export const ESTADOS_COBRO = {
+  pendiente: { label: 'Pendiente de cobro', color: 'bg-amber-100 text-amber-700' },
+  parcial: { label: 'Parcialmente cobrado', color: 'bg-blue-100 text-blue-700' },
+  aplazado: { label: 'Pago aplazado', color: 'bg-violet-100 text-violet-700' },
+  cobrada: { label: 'Cobrada', color: 'bg-emerald-100 text-emerald-700' },
+  impagada: { label: 'Impagada', color: 'bg-red-100 text-red-700' },
+};
+
+export const METODOS_PAGO = ['Transferencia', 'Efectivo', 'Tarjeta', 'Confirming', 'Pagaré', 'Cheque', 'Domiciliación'];
+
+export const sumaPagos = (pagos = []) => round2((pagos || []).reduce((s, p) => s + (Number(p.importe) || 0), 0));
+
+/** Importe cobrado/pagado de un documento (pagos guardados o importe acumulado). */
+export const pagadoDe = (doc) => {
+  const pagos = Array.isArray(doc?.pagos) ? doc.pagos : [];
+  if (pagos.length) return sumaPagos(pagos);
+  // Documentos antiguos marcados como pagados a mano, sin detalle de pagos.
+  if (doc?.status === 'pagada' || doc?.estado === 'pagada' || doc?.estado_cobro === 'cobrada') {
+    return round2(doc?.total);
+  }
+  return round2(doc?.importe_cobrado ?? doc?.importe_pagado ?? 0);
+};
+
+export const saldoFactura = (f) => round2(Math.max(0, (Number(f?.total) || 0) - pagadoDe(f)));
+export const saldoCompra = (c) => round2(Math.max(0, (Number(c?.total) || 0) - pagadoDe(c)));
+
+/**
+ * Estado real de cobro: los pagos mandan. Un pago aplazado (confirming o
+ * pagaré) o un impago se marcan a mano y se respetan.
+ */
+export function estadoCobroFactura(f) {
+  if (f?.status === 'anulada') return 'anulada';
+  const total = Number(f?.total) || 0;
+  if (total > 0 && saldoFactura(f) <= 0) return 'cobrada';
+  if (f?.estado_cobro === 'impagada') return 'impagada';
+  if (f?.estado_cobro === 'aplazado') return 'aplazado';
+  if (pagadoDe(f) > 0) return 'parcial';
+  return 'pendiente';
+}
+
+export function estadoCompra(c) {
+  const total = Number(c?.total) || 0;
+  if (total > 0 && saldoCompra(c) <= 0) return 'pagada';
+  if (c?.estado === 'impagada') return 'impagada';
+  if (pagadoDe(c) > 0) return 'parcial';
+  return 'pendiente';
+}
+
+const dias = (desde) => {
+  if (!desde) return 0;
+  const d = new Date(`${String(desde).slice(0, 10)}T12:00:00`).getTime();
+  if (Number.isNaN(d)) return 0;
+  return Math.floor((Date.now() - d) / 86400000);
+};
+
+/** Una factura está vencida cuando pasa su fecha de cobro y aún queda saldo. */
+export const diasVencidaFactura = (f) =>
+  saldoFactura(f) > 0 && f?.fecha_cobro ? Math.max(0, dias(f.fecha_cobro)) : 0;
+export const vencidaFactura = (f) => diasVencidaFactura(f) > 0;
+
+/** Una compra está vencida cuando pasa su fecha de pago y aún queda saldo. */
+export const diasVencidaCompra = (c) =>
+  saldoCompra(c) > 0 && c?.fecha_pago ? Math.max(0, dias(c.fecha_pago)) : 0;
+export const vencidaCompra = (c) => diasVencidaCompra(c) > 0;
+
+/** Resumen de ventas: facturado, cobrado, pendiente y vencido. */
+export function resumenVentas(facturas = []) {
+  const activas = (facturas || []).filter(f => f.status !== 'anulada');
+  const facturado = round2(activas.reduce((s, f) => s + (Number(f.total) || 0), 0));
+  const cobrado = round2(activas.reduce((s, f) => s + pagadoDe(f), 0));
+  const pendiente = round2(activas.reduce((s, f) => s + saldoFactura(f), 0));
+  const vencido = round2(activas.filter(vencidaFactura).reduce((s, f) => s + saldoFactura(f), 0));
+  return { facturado, cobrado, pendiente, vencido, count: activas.length };
+}
+
+/** Resumen de compras: gasto, pagado, pendiente y vencido. */
+export function resumenCompras(compras = []) {
+  const total = round2((compras || []).reduce((s, c) => s + (Number(c.total) || 0), 0));
+  const pagado = round2((compras || []).reduce((s, c) => s + pagadoDe(c), 0));
+  const pendiente = round2((compras || []).reduce((s, c) => s + saldoCompra(c), 0));
+  const vencido = round2((compras || []).filter(vencidaCompra).reduce((s, c) => s + saldoCompra(c), 0));
+  return { total, pagado, pendiente, vencido, count: (compras || []).length };
+}
+
+/** Gasto agrupado por naturaleza (gasolina, alquileres, productos...). */
+export function gastoPorTipo(compras = []) {
+  const mapa = {};
+  (compras || []).forEach(c => {
+    const tipo = c.gasto_tipo || 'sin_clasificar';
+    if (!mapa[tipo]) mapa[tipo] = { tipo, label: GASTOS[tipo]?.label || 'Sin clasificar', color: GASTOS[tipo]?.color || 'bg-slate-100 text-slate-500', total: 0, count: 0 };
+    mapa[tipo].total = round2(mapa[tipo].total + (Number(c.total) || 0));
+    mapa[tipo].count += 1;
+  });
+  return Object.values(mapa).sort((a, b) => b.total - a.total);
+}
+
+/** Filtrar documentos por periodo (meses hacia atrás; 0 = todo). */
+export function enPeriodo(lista = [], meses = 0, campo = 'fecha') {
+  if (!meses) return lista;
+  const limite = new Date();
+  limite.setMonth(limite.getMonth() - meses);
+  const desde = limite.toISOString().slice(0, 10);
+  return (lista || []).filter(d => (d?.[campo] || '') >= desde);
+}
+
+/** Fecha de vencimiento por defecto: emisión + días de pago. */
+export function fechaVencimiento(fecha, diasPago = 30) {
+  const base = new Date(`${fecha || hoy()}T12:00:00`);
+  base.setDate(base.getDate() + (Number(diasPago) || 0));
+  return base.toISOString().slice(0, 10);
+}

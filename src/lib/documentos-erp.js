@@ -5,6 +5,7 @@
 // en el futuro, emitirse como factura reutilizando estas mismas funciones.
 
 import { IVA_DEFECTO, calcTotales } from '@/lib/erp-config';
+import { fechaVencimiento } from '@/lib/finanzas';
 import { arbolDe, lineasDesdeArbol, migrarLineasAArbol } from '@/lib/presto-arbol';
 
 const hoy = () => new Date().toISOString().slice(0, 10);
@@ -15,14 +16,16 @@ export const TIPOS_DOC = {
   albaran: { label: 'Albarán', plural: 'Albaranes', prefix: 'ALB', entidad: 'AlbaranTrabajo', parte: 'cliente', campoEstado: 'estado', lista: 'albaranes' },
   pedido: { label: 'Pedido', plural: 'Pedidos', prefix: 'PED', entidad: 'Pedido', parte: 'proveedor', campoEstado: 'estado', lista: 'pedidos' },
   compra: { label: 'Compra', plural: 'Compras', prefix: 'FAC', entidad: 'Compra', parte: 'proveedor', campoEstado: 'estado', lista: 'compras' },
+  factura: { label: 'Factura', plural: 'Facturas', prefix: 'FRA', entidad: 'Factura', parte: 'cliente', campoEstado: 'estado_cobro', lista: 'facturas' },
 };
 
 /** Conversiones disponibles: siempre entre documentos de la misma parte. */
 export const CONVERSIONES = {
   presupuesto: ['albaran'],
-  albaran: ['presupuesto'],
+  albaran: ['presupuesto', 'factura'],
   pedido: ['compra'],
   compra: ['pedido'],
+  factura: [],
 };
 
 export const importeLinea = (l) =>
@@ -142,6 +145,22 @@ export function payloadDestino(origenTipo, doc, destinoTipo, numero, extra = {})
       return { ...comunes, proveedor_id: o.partyId, proveedor_nombre: o.partyNombre, fecha_entrega: null, estado: 'borrador', lineas: o.lineas, notas: nota };
     case 'compra':
       return { ...comunes, proveedor_id: o.partyId, proveedor_nombre: o.partyNombre, num_factura: '', forma_pago: 'transferencia', estado: 'pendiente', lineas: o.lineas, notas: nota };
+    case 'factura':
+      return {
+        ...comunes,
+        client_id: o.partyId,
+        cliente_nombre: o.partyNombre,
+        client_email: doc?.client_email || '',
+        fecha_cobro: fechaVencimiento(hoy(), 30),
+        forma_pago: 'transferencia',
+        estado_cobro: 'pendiente',
+        importe_cobrado: 0,
+        pagos: [],
+        status: 'emitida',
+        lineas: o.lineas,
+        observaciones: nota,
+        albaran_id: origenTipo === 'albaran' ? o.id : null,
+      };
     default:
       throw new Error(`No se puede convertir en ${destinoTipo}`);
   }

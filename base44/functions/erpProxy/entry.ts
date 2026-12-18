@@ -12,6 +12,7 @@ const TIPOS: Record<string, string> = {
   albaran: 'AlbaranTrabajo',
   pedido: 'Pedido',
   compra: 'Compra',
+  factura: 'Factura',
   proveedor: 'Proveedor',
   articulo: 'CatalogoProducto',
   familia: 'FamiliaProducto',
@@ -66,7 +67,7 @@ Deno.serve(async (req) => {
 
     // ── Carga completa del módulo ─────────────────────────────────
     if (entity === 'erp_list') {
-      const [proveedores, pedidos, compras, presupuestos, articulos, familias, clientIds, albaranes] = await Promise.all([
+      const [proveedores, pedidos, compras, presupuestos, articulos, familias, clientIds, albaranes, facturas] = await Promise.all([
         sr.Proveedor.filter({ company_id: companyId }),
         sr.Pedido.filter({ company_id: companyId }),
         sr.Compra.filter({ company_id: companyId }),
@@ -75,6 +76,7 @@ Deno.serve(async (req) => {
         sr.FamiliaProducto.filter({ company_id: companyId }),
         companyClientIds(),
         sr.AlbaranTrabajo.filter({ company_id: companyId }),
+        sr.Factura.list('-fecha', 2000),
       ]);
       return Response.json({
         data: {
@@ -83,6 +85,7 @@ Deno.serve(async (req) => {
           compras,
           albaranes,
           presupuestos: presupuestos.filter((p: any) => clientIds.has(p.client_id)),
+          facturas: facturas.filter((f: any) => clientIds.has(f.client_id) || f.company_id === companyId),
           articulos,
           familias,
         },
@@ -125,8 +128,8 @@ Deno.serve(async (req) => {
       if (!record_id || !updates) return Response.json({ error: 'record_id y updates requeridos' }, { status: 400 });
       const existing = (await sr[entityName].filter({ id: record_id }))[0];
       if (!existing) return Response.json({ error: 'Registro no encontrado' }, { status: 404 });
-      const mine = tipo === 'presupuesto'
-        ? (await companyClientIds()).has(existing.client_id)
+      const mine = tipo === 'presupuesto' || tipo === 'factura'
+        ? (await companyClientIds()).has(existing.client_id) || existing.company_id === companyId
         : existing.company_id === companyId;
       if (!mine) return Response.json({ error: 'El registro no pertenece a tu empresa' }, { status: 403 });
       const safe = { ...updates };
@@ -141,8 +144,8 @@ Deno.serve(async (req) => {
       if (!record_id) return Response.json({ error: 'record_id requerido' }, { status: 400 });
       const existing = (await sr[entityName].filter({ id: record_id }))[0];
       if (!existing) return Response.json({ error: 'Registro no encontrado' }, { status: 404 });
-      const mine = tipo === 'presupuesto'
-        ? (await companyClientIds()).has(existing.client_id)
+      const mine = tipo === 'presupuesto' || tipo === 'factura'
+        ? (await companyClientIds()).has(existing.client_id) || existing.company_id === companyId
         : existing.company_id === companyId;
       if (!mine) return Response.json({ error: 'El registro no pertenece a tu empresa' }, { status: 403 });
       await sr[entityName].delete(record_id);
