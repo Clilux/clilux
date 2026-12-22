@@ -3,6 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { Button } from "@/components/ui/button";
 import { Nfc, Loader2, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { nfcDisponible, mensajeErrorNfc } from '@/lib/nfc';
 
 /**
  * Botón para asignar una etiqueta NFC a un equipo.
@@ -12,11 +13,11 @@ export default function NfcAssignButton({ equipmentId, isSessionTech, sessionTec
   const [writing, setWriting] = useState(false);
   const [assigned, setAssigned] = useState(false);
 
-  const nfcSupported = typeof window !== 'undefined' && 'NDEFReader' in window;
+  const nfcSupported = nfcDisponible();
 
   const handleAssign = async () => {
     if (!nfcSupported) {
-      toast.error('Tu dispositivo no soporta escritura NFC (requiere Chrome en Android)');
+      toast.error('Este navegador no soporta NFC. Usa Chrome en un móvil Android.');
       return;
     }
     setWriting(true);
@@ -42,12 +43,7 @@ export default function NfcAssignButton({ equipmentId, isSessionTech, sessionTec
       toast.success('Etiqueta NFC asignada correctamente');
       onAssigned?.();
     } catch (err) {
-      const msg = err?.message || '';
-      if (msg.includes('AbortError') || msg.includes('Abort')) {
-        toast.error('Operación cancelada');
-      } else {
-        toast.error('Error al escribir la etiqueta: ' + msg);
-      }
+      toast.error(err?.name === 'AbortError' ? 'Operación cancelada' : mensajeErrorNfc(err));
     } finally {
       setWriting(false);
     }

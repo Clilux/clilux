@@ -8,119 +8,128 @@ import { Card } from "@/components/ui/card";
 import { Nfc, Loader2, CheckCircle2, AlertTriangle, ArrowRight, X, Smartphone } from 'lucide-react';
 import NavHeader from '../components/navigation/NavHeader';
 import { toast } from 'sonner';
+import { nfcDisponible, enVistaPrevia, mensajeErrorNfc, leerTextoEtiqueta, parseEquipmentId } from '@/lib/nfc';
 
 export default function NfcReader() {
   const navigate = useNavigate();
   const [scanning, setScanning] = useState(false);
   const [result, setResult] = useState(null);
+  const [detalleError, setDetalleError] = useState('');
   const readerRef = useRef(null);
+  const abortRef = useRef(null);
 
   const sessionTechEmail = sessionStorage.getItem('technician_email');
   const isSessionTech = !!sessionTechEmail;
 
-  const nfcSupported = typeof window !== 'undefined' && 'NDEFReader' in window;
+  const nfcSupported = nfcDisponible();
+  const vistaPrevia = enVistaPrevia();
 
-  // Extraer equipmentId del contenido de la etiqueta
-  const parseEquipmentId = (rawText) => {
-    if (!rawText) return null;
-    // Formato EQUIP:{id}
-    const match = rawText.match(/EQUIP:(.+)/i);
-    if (match) return match[1].trim();
-    // URL con query param ?id=xxx
-    try {
-      const url = new URL(rawText);
-      const id = url.searchParams.get('id');
-      if (id) return id;
-    } catch {
-      // no es URL
-    }
-    return null;
-  };
-
-  const foundEquipmentId = result?.equipmentId || null;
+  // Candidato a equipo: ID leído de la etiqueta o nº de serie de la propia etiqueta.
+  const candidato = result?.equipmentId || result?.serialNumber || null;
 
   // Buscar datos del equipo encontrado
   const { data: foundEquipment, isLoading: loadingEquipment } = useQuery({
-    queryKey: ['nfc-equipment-lookup', foundEquipmentId, isSessionTech],
+    queryKey: ['nfc-equipment-lookup', candidato, isSessionTech],
     queryFn: async () => {
-      if (!foundEquipmentId) return null;
+      if (!candidato) return null;
       if (isSessionTech) {
         const res = await base44.functions.invoke('getCompanyData', {
           technician_email: sessionTechEmail,
           entity: 'equipment_detail',
-          equipment_id: foundEquipmentId,
+          equipment_id: candidato,
         });
         return res.data?.data?.equipment || null;
       }
-      const items = await base44.entities.Equipment.filter({ id: foundEquipmentId });
-      return items[0] || null;
+      const porId = await base44.entities.Equipment.filter({ id: candidato });
+      if (porId[0]) return porId[0];
+      const porEtiqueta = await base44.entities.Equipment.filter({ nfc_tag_id: candidato });
+      return porEtiqueta[0] || null;
     },
-    enabled: !!foundEquipmentId,
+    enabled: !!candidato,
   });
+
+  const foundEquipmentId = foundEquipment?.id || result?.equipmentId || null;
+
+  const pararLector = () => {
+    try {
+      abortRef.current?.abort();
+    } catch {
+      // El escaneo ya había terminado.
+    }
+    abortRef.current = null;
+    if (readerRef.current) {
+      readerRef.current.onreading = null;
+      readerRef.current.onreadingerror = null;
+      readerRef.current = null;
+    }
+  };
 
   const handleScan = async () => {
     if (!nfcSupported) {
-      toast.error('Tu dispositivo no soporta lectura NFC (requiere Chrome en Android)');
+      toast.error('Este navegador no soporta NFC. Usa Chrome en un móvil Android.');
       return;
     }
     setScanning(true);
     setResult(null);
+    setDetalleError('');
+    pararLector();
+
     try {
       const ndef = new window.NDEFReader();
       readerRef.current = ndef;
-      await ndef.scan();
-      toast.info('Acerca la etiqueta NFC al dispositivo...');
+      abortRef.current = new AbortController();
 
+      // Los manejadores se registran antes de escanear para no perder la lectura
+      // de una etiqueta que ya está pegada al móvil.
       ndef.onreading = (event) => {
-        let rawText = '';
-        for (const record of event.message.records) {
-          if (record.recordType === 'text' || record.recordType === 'url') {
-            try {
-              rawText = record.toText ? record.toText() : new TextDecoder().decode(record.data);
-            } catch {
-              rawText = new TextDecoder().decode(record.data);
-            }
-            break;
-          }
-        }
+        const { rawText } = leerTextoEtiqueta(event.message);
+        const serialNumber = event.serialNumber || null;
+        const equipmentId = parseEquipmentId(rawText);
 
         setScanning(false);
+        pararLector();
 
-        if (!rawText) {
-          setResult({ success: false, message: 'La etiqueta no contiene datos legibles' });
+        if (equipmentId) {
+          setResult({ ok: true, equipmentId, rawText });
+          toast.success('¡Etiqueta leída!');
           return;
         }
-
-        const equipmentId = parseEquipmentId(rawText);
-        if (equipmentId) {
-          setResult({ success: true, equipmentId, rawText });
-          toast.success('¡Etiqueta leída! Redirigiendo al equipo...');
-        } else {
-          setResult({ success: false, rawText, message: 'Esta etiqueta no está asociada a ningún equipo' });
-          toast.error('Etiqueta no reconocida');
+        if (serialNumber) {
+          setResult({ ok: true, serialNumber, rawText });
+          toast.success('¡Etiqueta leída!');
+          return;
         }
+        setResult({ ok: false, rawText, message: 'La etiqueta no contiene datos legibles.' });
+        toast.error('Etiqueta no reconocida');
       };
 
-      ndef.onerror = () => {
+      ndef.onreadingerror = () => {
         setScanning(false);
-        toast.error('Error al leer la etiqueta NFC');
-        setResult({ success: false, message: 'Error de lectura NFC' });
+        pararLector();
+        setResult({ ok: false, message: 'No se pudo leer la etiqueta. Acércala de nuevo y mantén el móvil quieto.' });
+        toast.error('No se pudo leer la etiqueta');
       };
+
+      await ndef.scan({ signal: abortRef.current.signal });
+      toast.info('Acerca la etiqueta NFC al dispositivo...');
     } catch (err) {
       setScanning(false);
-      const msg = err?.message || '';
-      toast.error('No se pudo iniciar el escáner NFC' + (msg ? `: ${msg}` : ''));
-      setResult({ success: false, message: 'No se pudo iniciar el escáner NFC' });
+      const detalle = err?.name ? `${err.name}${err.message ? `: ${err.message}` : ''}` : (err?.message || '');
+      setDetalleError(detalle);
+      setResult({ ok: false, message: mensajeErrorNfc(err) });
+      toast.error(mensajeErrorNfc(err));
     }
   };
 
   const handleCancel = () => {
     setScanning(false);
-    if (readerRef.current) {
-      readerRef.current.onreading = null;
-      readerRef.current.onerror = null;
-      readerRef.current = null;
-    }
+    pararLector();
+  };
+
+  const handleReset = () => {
+    pararLector();
+    setResult(null);
+    setDetalleError('');
   };
 
   const handleGoToEquipment = () => {
@@ -141,8 +150,13 @@ export default function NfcReader() {
               <div>
                 <p className="font-medium text-amber-800">NFC no disponible en este dispositivo</p>
                 <p className="text-sm text-amber-700 mt-1">
-                  La lectura NFC requiere Chrome en Android. En iOS no está disponible. Puedes seguir usando el escaneo por foto.
+                  La lectura NFC solo funciona en Chrome para Android, con el NFC del móvil activado. En iPhone, ordenador o dentro del editor no está disponible. Puedes seguir usando el escaneo por foto.
                 </p>
+                {vistaPrevia && (
+                  <p className="text-sm text-amber-700 mt-1 font-medium">
+                    Estás viendo la app dentro del editor: abre la app publicada en Chrome en tu móvil Android para leer etiquetas.
+                  </p>
+                )}
               </div>
             </div>
           </Card>
@@ -192,42 +206,38 @@ export default function NfcReader() {
 
             {result && !scanning && (
               <div className="mt-2">
-                {result.success ? (
+                {result.ok && loadingEquipment ? (
+                  <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-center py-6">
+                    <Loader2 className="h-6 w-6 animate-spin text-slate-500" />
+                  </div>
+                ) : result.ok && foundEquipment ? (
                   <div className="p-4 rounded-lg bg-green-50 border border-green-200">
                     <div className="flex items-center justify-center gap-2 mb-3">
                       <CheckCircle2 className="h-6 w-6 text-green-600" />
                       <h3 className="font-semibold text-green-800">Equipo Encontrado</h3>
                     </div>
-                    {loadingEquipment ? (
-                      <div className="flex items-center justify-center py-4">
-                        <Loader2 className="h-6 w-6 animate-spin text-green-600" />
+                    <div className="space-y-2 text-left bg-white p-3 rounded-lg">
+                      <div>
+                        <span className="text-sm text-slate-500">Equipo:</span>
+                        <span className="ml-2 font-medium text-slate-800">
+                          {foundEquipment.reference_name || `${foundEquipment.brand} ${foundEquipment.model}`}
+                        </span>
                       </div>
-                    ) : foundEquipment ? (
-                      <div className="space-y-2 text-left bg-white p-3 rounded-lg">
-                        <div>
-                          <span className="text-sm text-slate-500">Equipo:</span>
-                          <span className="ml-2 font-medium text-slate-800">
-                            {foundEquipment.reference_name || `${foundEquipment.brand} ${foundEquipment.model}`}
-                          </span>
-                        </div>
-                        <div>
-                          <span className="text-sm text-slate-500">Marca:</span>
-                          <span className="ml-2 font-medium text-slate-800">{foundEquipment.brand}</span>
-                        </div>
-                        <div>
-                          <span className="text-sm text-slate-500">Modelo:</span>
-                          <span className="ml-2 font-medium text-slate-800">{foundEquipment.model}</span>
-                        </div>
-                        {foundEquipment.location && (
-                          <div>
-                            <span className="text-sm text-slate-500">Ubicación:</span>
-                            <span className="ml-2 font-medium text-slate-800">{foundEquipment.location}</span>
-                          </div>
-                        )}
+                      <div>
+                        <span className="text-sm text-slate-500">Marca:</span>
+                        <span className="ml-2 font-medium text-slate-800">{foundEquipment.brand}</span>
                       </div>
-                    ) : (
-                      <p className="text-sm text-green-700">ID: {result.equipmentId}</p>
-                    )}
+                      <div>
+                        <span className="text-sm text-slate-500">Modelo:</span>
+                        <span className="ml-2 font-medium text-slate-800">{foundEquipment.model}</span>
+                      </div>
+                      {foundEquipment.location && (
+                        <div>
+                          <span className="text-sm text-slate-500">Ubicación:</span>
+                          <span className="ml-2 font-medium text-slate-800">{foundEquipment.location}</span>
+                        </div>
+                      )}
+                    </div>
                     <Button onClick={handleGoToEquipment} className="w-full mt-4 bg-green-600 hover:bg-green-700">
                       Ver Detalles del Equipo <ArrowRight className="h-4 w-4 ml-2" />
                     </Button>
@@ -236,20 +246,29 @@ export default function NfcReader() {
                   <div className="p-4 rounded-lg bg-amber-50 border border-amber-200">
                     <div className="flex items-center justify-center gap-2 mb-2">
                       <AlertTriangle className="h-6 w-6 text-amber-600" />
-                      <h3 className="font-semibold text-amber-800">Etiqueta no reconocida</h3>
+                      <h3 className="font-semibold text-amber-800">
+                        {result.ok ? 'Etiqueta leída, equipo no encontrado' : 'No se pudo leer la etiqueta'}
+                      </h3>
                     </div>
-                    <p className="text-sm text-amber-700">{result.message}</p>
+                    <p className="text-sm text-amber-700">
+                      {result.ok
+                        ? 'La etiqueta se ha leído, pero no hay ningún equipo asociado a ella. Asígnala desde la ficha del equipo con el botón "Asignar NFC".'
+                        : result.message}
+                    </p>
                     {result.rawText && (
                       <p className="text-xs text-amber-600 mt-2 break-all bg-amber-100/50 p-2 rounded">
                         Contenido: {result.rawText}
                       </p>
+                    )}
+                    {detalleError && (
+                      <p className="text-[11px] text-amber-700/80 mt-2 break-all font-mono">Detalle: {detalleError}</p>
                     )}
                   </div>
                 )}
 
                 <Button
                   variant="outline"
-                  onClick={() => { setResult(null); }}
+                  onClick={handleReset}
                   className="w-full mt-4"
                 >
                   Escanear Otra Etiqueta
