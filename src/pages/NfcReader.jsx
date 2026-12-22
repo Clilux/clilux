@@ -157,6 +157,9 @@ export default function NfcReader() {
                     Estás viendo la app dentro del editor: abre la app publicada en Chrome en tu móvil Android para leer etiquetas.
                   </p>
                 )}
+                <p className="text-sm text-amber-700 mt-1">
+                  Si la etiqueta se grabó desde la app, no necesitas esta pantalla: acerca el móvil a la etiqueta y se abrirá la ficha del equipo automáticamente.
+                </p>
               </div>
             </div>
           </Card>
@@ -281,10 +284,9 @@ export default function NfcReader() {
         <div className="mt-6 p-4 rounded-lg bg-blue-50 border border-blue-200">
           <h4 className="font-medium text-blue-900 mb-2">¿Cómo funciona?</h4>
           <ul className="text-sm text-blue-800 space-y-1">
-            <li>• Pulsa "Iniciar Escaneo" y acerca la etiqueta NFC al móvil</li>
-            <li>• Si la etiqueta está asignada a un equipo, se abrirá su ficha</li>
-            <li>• Para asignar una etiqueta a un equipo, usa el botón "Asignar NFC" en la ficha del equipo</li>
-            <li>• Requiere Chrome en Android con NFC activado</li>
+            <li>• Acerca el móvil a una etiqueta grabada desde la app: se abre la ficha del equipo (Android e iPhone)</li>
+            <li>• Pulsa "Iniciar Escaneo" para leer la etiqueta dentro de la app (solo Chrome en Android)</li>
+            <li>• Para grabar una etiqueta, usa el botón "Asignar NFC" en la ficha del equipo</li>
           </ul>
         </div>
       </div>

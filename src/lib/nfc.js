@@ -16,6 +16,19 @@ export const enVistaPrevia = () => {
   }
 };
 
+const URL_PUBLICADA = 'https://clilux-maint-app.base44.app';
+
+/**
+ * URL que se graba en la etiqueta. Al acercar el móvil, el propio sistema abre
+ * la ficha del equipo: funciona en Android y en iPhone, sin depender de Web NFC.
+ */
+export const urlEquipo = (equipmentId) => {
+  const origen = typeof window !== 'undefined' && /^https?:/.test(window.location.origin)
+    ? window.location.origin
+    : URL_PUBLICADA;
+  return `${origen}/EquipmentDetail?id=${encodeURIComponent(equipmentId)}`;
+};
+
 /** Traduce el error del navegador a un mensaje claro para el usuario. */
 export const mensajeErrorNfc = (err) => {
   const nombre = err?.name || '';
@@ -26,8 +39,8 @@ export const mensajeErrorNfc = (err) => {
   if (nombre === 'NotAllowedError' || /denied|permission|not allowed/i.test(msg)) {
     return 'El navegador ha bloqueado el acceso al NFC. Abre la app en Chrome para Android (fuera de la vista previa) y acepta el permiso.';
   }
-  if (nombre === 'NotSupportedError' || /not supported/i.test(msg)) {
-    return 'Este dispositivo o navegador no soporta NFC. Se necesita un móvil Android con Chrome y NFC activado.';
+  if (nombre === 'NotSupportedError' || /not supported|disabled|nfc is not/i.test(msg)) {
+    return 'El NFC del móvil está desactivado o no está disponible. Actívalo en los ajustes del teléfono; para leer con la app hace falta Chrome en Android.';
   }
   if (nombre === 'NotReadableError') {
     return 'No se pudo leer la etiqueta. Acércala otra vez y no muevas el móvil hasta notar la confirmación.';

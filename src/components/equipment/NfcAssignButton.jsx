@@ -3,11 +3,13 @@ import { base44 } from '@/api/base44Client';
 import { Button } from "@/components/ui/button";
 import { Nfc, Loader2, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { nfcDisponible, mensajeErrorNfc } from '@/lib/nfc';
+import { nfcDisponible, mensajeErrorNfc, urlEquipo } from '@/lib/nfc';
 
 /**
  * Botón para asignar una etiqueta NFC a un equipo.
- * Escribe "EQUIP:{equipmentId}" en la etiqueta y guarda nfc_tag_id en el equipo.
+ * Graba en la etiqueta la URL de la ficha del equipo: al acercar el móvil, el
+ * propio sistema la abre (Android e iPhone), sin depender de Web NFC.
+ * Además guarda nfc_tag_id en el equipo.
  */
 export default function NfcAssignButton({ equipmentId, isSessionTech, sessionTechEmail, onAssigned }) {
   const [writing, setWriting] = useState(false);
@@ -24,7 +26,7 @@ export default function NfcAssignButton({ equipmentId, isSessionTech, sessionTec
     try {
       const ndef = new window.NDEFReader();
       toast.info('Acerca una etiqueta NFC vacía para escribir...');
-      await ndef.write(`EQUIP:${equipmentId}`);
+      await ndef.write({ records: [{ recordType: 'url', data: urlEquipo(equipmentId) }] });
 
       // Guardar nfc_tag_id en el equipo
       if (isSessionTech) {
