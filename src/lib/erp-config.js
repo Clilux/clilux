@@ -20,6 +20,11 @@ export const ESTADOS = {
     pagada: { label: 'Pagada', color: 'bg-emerald-100 text-emerald-700' },
     impagada: { label: 'Impagada', color: 'bg-red-100 text-red-700' },
   },
+  gasto: {
+    pendiente: { label: 'Pendiente de pago', color: 'bg-amber-100 text-amber-700' },
+    parcial: { label: 'Pago parcial', color: 'bg-blue-100 text-blue-700' },
+    pagada: { label: 'Pagado', color: 'bg-emerald-100 text-emerald-700' },
+  },
   factura: {
     pendiente: { label: 'Pendiente de cobro', color: 'bg-amber-100 text-amber-700' },
     parcial: { label: 'Parcialmente cobrado', color: 'bg-blue-100 text-blue-700' },
@@ -65,6 +70,7 @@ export const ENTIDADES = {
   albaran: 'AlbaranTrabajo',
   pedido: 'Pedido',
   compra: 'Compra',
+  gasto: 'Gasto',
   factura: 'Factura',
   proveedor: 'Proveedor',
   articulo: 'CatalogoProducto',

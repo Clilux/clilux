@@ -6,15 +6,20 @@ export const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
 export const hoy = () => new Date().toISOString().slice(0, 10);
 
-/** Tipos de gasto con los que se clasifican las compras. */
+/** Tipos de gasto (los materiales van en Compras), con su IVA habitual. */
 export const GASTOS = {
-  productos: { label: 'Productos', color: 'bg-blue-100 text-blue-700' },
-  gasolina: { label: 'Gasolina', color: 'bg-amber-100 text-amber-700' },
-  alquileres: { label: 'Alquileres', color: 'bg-violet-100 text-violet-700' },
-  seguros: { label: 'Seguros', color: 'bg-emerald-100 text-emerald-700' },
-  inversiones: { label: 'Inversiones', color: 'bg-pink-100 text-pink-700' },
-  servicios: { label: 'Servicios', color: 'bg-slate-100 text-slate-600' },
-  otros: { label: 'Otros', color: 'bg-slate-100 text-slate-600' },
+  nominas: { label: 'Nóminas', iva: 0, color: 'bg-violet-100 text-violet-700' },
+  seguros: { label: 'Seguros', iva: 0, color: 'bg-emerald-100 text-emerald-700' },
+  comidas: { label: 'Comidas', iva: 10, color: 'bg-orange-100 text-orange-700' },
+  luz: { label: 'Luz', iva: 21, color: 'bg-yellow-100 text-yellow-800' },
+  agua: { label: 'Agua', iva: 10, color: 'bg-sky-100 text-sky-700' },
+  gasoil: { label: 'Gasoil', iva: 21, color: 'bg-amber-100 text-amber-700' },
+  telefono: { label: 'Teléfono e internet', iva: 21, color: 'bg-blue-100 text-blue-700' },
+  alquileres: { label: 'Alquileres', iva: 21, color: 'bg-indigo-100 text-indigo-700' },
+  vehiculos: { label: 'Vehículos', iva: 21, color: 'bg-cyan-100 text-cyan-700' },
+  impuestos: { label: 'Impuestos y tasas', iva: 0, color: 'bg-red-100 text-red-700' },
+  servicios: { label: 'Gestoría y servicios', iva: 21, color: 'bg-pink-100 text-pink-700' },
+  otros: { label: 'Otros', iva: 21, color: 'bg-slate-100 text-slate-600' },
 };
 
 /** Estados de cobro de una factura de venta. */
@@ -102,15 +107,16 @@ export function resumenCompras(compras = []) {
   return { total, pagado, pendiente, vencido, count: (compras || []).length };
 }
 
-/** Gasto agrupado por naturaleza (gasolina, alquileres, productos...). */
-export function gastoPorTipo(compras = []) {
+/** Salidas de dinero por tipo: los materiales (compras) y cada tipo de gasto. */
+export function gastoPorTipo(compras = [], gastos = []) {
   const mapa = {};
-  (compras || []).forEach(c => {
-    const tipo = c.gasto_tipo || 'sin_clasificar';
-    if (!mapa[tipo]) mapa[tipo] = { tipo, label: GASTOS[tipo]?.label || 'Sin clasificar', color: GASTOS[tipo]?.color || 'bg-slate-100 text-slate-500', total: 0, count: 0 };
-    mapa[tipo].total = round2(mapa[tipo].total + (Number(c.total) || 0));
+  const sumar = (tipo, label, doc) => {
+    if (!mapa[tipo]) mapa[tipo] = { tipo, label, total: 0, count: 0 };
+    mapa[tipo].total = round2(mapa[tipo].total + (Number(doc.total) || 0));
     mapa[tipo].count += 1;
-  });
+  };
+  compras.forEach(c => sumar('materiales', 'Materiales', c));
+  gastos.forEach(g => sumar(g.categoria, GASTOS[g.categoria]?.label || 'Otros', g));
   return Object.values(mapa).sort((a, b) => b.total - a.total);
 }
 

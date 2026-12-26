@@ -9,7 +9,6 @@ import LineasEditor from '@/components/erp/LineasEditor';
 import ArbolPresupuesto from '@/components/erp/ArbolPresupuesto';
 import { lineasDesdeArbol, migrarLineasAArbol } from '@/lib/presto-arbol';
 import { subirFotoObra } from '@/lib/obra-uploads';
-import { GASTOS } from '@/lib/finanzas';
 import { DOCS, ESTADOS, FORMAS_PAGO, IVA_DEFECTO, calcTotales } from '@/lib/erp-config';
 
 const hoy = () => new Date().toISOString().slice(0, 10);
@@ -22,7 +21,6 @@ const inicial = (tipo, numero) => ({
   fecha_entrega: '',
   num_factura: '',
   fecha_pago: '',
-  gasto_tipo: '',
   factura_url: '',
   factura_nombre: '',
   forma_pago: 'transferencia',
@@ -123,7 +121,6 @@ export default function DocumentoErpForm({ tipo, open, onClose, registro, numero
             proveedor_nombre: partidoNombre,
             num_factura: form.num_factura,
             fecha_pago: form.fecha_pago || null,
-            gasto_tipo: form.gasto_tipo || undefined,
             factura_url: form.factura_url || '',
             factura_nombre: form.factura_nombre || '',
             forma_pago: form.forma_pago,
@@ -225,15 +222,6 @@ export default function DocumentoErpForm({ tipo, open, onClose, registro, numero
 
             {tipo === 'compra' && (
               <>
-                <div>
-                  <Label>Tipo de gasto</Label>
-                  <Select value={form.gasto_tipo || ''} onValueChange={v => setForm(p => ({ ...p, gasto_tipo: v }))}>
-                    <SelectTrigger className="mt-1"><SelectValue placeholder="Clasificar gasto..." /></SelectTrigger>
-                    <SelectContent>
-                      {Object.entries(GASTOS).map(([k, v]) => <SelectItem key={k} value={k}>{v.label}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </div>
                 <div>
                   <Label>Fecha de pago</Label>
                   <Input type="date" value={form.fecha_pago || ''} onChange={e => setForm(p => ({ ...p, fecha_pago: e.target.value }))} className="mt-1" />

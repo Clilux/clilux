@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Card } from "@/components/ui/card";
-import { Loader2, FileText, ShoppingCart, Receipt, Truck, ChevronRight, Boxes, Package, ClipboardList, ClipboardCheck, AlertTriangle, Euro, Scale } from 'lucide-react';
+import { Loader2, FileText, ShoppingCart, Receipt, Truck, ChevronRight, Boxes, Package, ClipboardList, ClipboardCheck, AlertTriangle, Euro, Scale, Wallet } from 'lucide-react';
 import ErpLayout from '@/components/erp/ErpLayout';
 import { useErpData } from '@/hooks/useErpData';
 import { esParte } from '@/lib/partes';
@@ -12,7 +12,8 @@ const MODULOS = [
   { id: 'partes', label: 'Partes', ruta: '/ErpPartes', icon: ClipboardCheck, desc: 'Trabajos internos del técnico' },
   { id: 'albaranes', label: 'Albaranes', ruta: '/ErpAlbaranes', icon: ClipboardList, desc: 'Documentos para el cliente' },
   { id: 'pedidos', label: 'Pedidos', ruta: '/ErpPedidos', icon: ShoppingCart, desc: 'Compras a proveedores' },
-  { id: 'compras', label: 'Compras', ruta: '/ErpCompras', icon: Receipt, desc: 'Facturas de proveedor y gastos' },
+  { id: 'compras', label: 'Compras', ruta: '/ErpCompras', icon: Receipt, desc: 'Materiales: facturas de proveedor' },
+  { id: 'gastos', label: 'Gastos', ruta: '/ErpGastos', icon: Wallet, desc: 'Nóminas, seguros, recibos, comidas...' },
   { id: 'facturas', label: 'Facturas', ruta: '/ErpFacturas', icon: Euro, desc: 'Facturación de venta y cobros' },
   { id: 'balance', label: 'Balance', ruta: '/ErpBalance', icon: Scale, desc: 'Facturado, cobrado y pendiente' },
   { id: 'proveedores', label: 'Proveedores', ruta: '/ErpProveedores', icon: Truck, desc: 'Fichas y contactos' },
@@ -53,8 +54,9 @@ export default function ErpHome() {
     presupuestos: presupuestos.length,
     pedidos: pedidos.length,
     compras: compras.length,
+    gastos: (erp.gastos || []).length,
     facturas: (erp.facturas || []).length,
-    balance: (erp.facturas || []).length + compras.length,
+    balance: (erp.facturas || []).length + compras.length + (erp.gastos || []).length,
     proveedores: proveedores.length,
     articulos: (erp.articulos || []).length,
   };

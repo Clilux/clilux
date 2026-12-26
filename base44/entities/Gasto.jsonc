@@ -1,0 +1,176 @@
+{
+  "name": "Gasto",
+  "type": "object",
+  "properties": {
+    "concepto": {
+      "type": "string",
+      "description": "Descripci\u00f3n del gasto (ej. 'Recibo de luz de noviembre')"
+    },
+    "categoria": {
+      "type": "string",
+      "enum": [
+        "nominas",
+        "seguros",
+        "comidas",
+        "luz",
+        "agua",
+        "gasoil",
+        "telefono",
+        "alquileres",
+        "vehiculos",
+        "impuestos",
+        "servicios",
+        "otros"
+      ],
+      "enumColors": [
+        "purple",
+        "green",
+        "yellow",
+        "yellow",
+        "blue",
+        "red",
+        "blue",
+        "purple",
+        "gray",
+        "red",
+        "pink",
+        "gray"
+      ],
+      "description": "Tipo de gasto. Los materiales no van aqu\u00ed: se registran en Compras."
+    },
+    "proveedor_nombre": {
+      "type": "string",
+      "description": "Empresa o persona a la que se paga (aseguradora, compa\u00f1\u00eda el\u00e9ctrica, trabajador...)"
+    },
+    "fecha": {
+      "type": "string",
+      "format": "date",
+      "description": "Fecha del gasto"
+    },
+    "fecha_pago": {
+      "type": "string",
+      "format": "date",
+      "description": "Fecha l\u00edmite de pago"
+    },
+    "subtotal": {
+      "type": "number",
+      "description": "Importe sin IVA"
+    },
+    "iva": {
+      "type": "number",
+      "default": 0,
+      "description": "Porcentaje de IVA incluido en el total"
+    },
+    "total": {
+      "type": "number",
+      "description": "Importe total con IVA"
+    },
+    "pagos": {
+      "type": "array",
+      "default": [],
+      "description": "Pagos realizados de este gasto",
+      "items": {
+        "type": "object",
+        "properties": {
+          "fecha": {
+            "type": "string",
+            "format": "date"
+          },
+          "importe": {
+            "type": "number"
+          },
+          "metodo": {
+            "type": "string"
+          },
+          "nota": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "importe_pagado": {
+      "type": "number",
+      "default": 0,
+      "description": "Suma de los pagos realizados"
+    },
+    "estado": {
+      "type": "string",
+      "enum": [
+        "pendiente",
+        "parcial",
+        "pagada"
+      ],
+      "default": "pendiente",
+      "enumColors": [
+        "yellow",
+        "blue",
+        "green"
+      ]
+    },
+    "notas": {
+      "type": "string"
+    },
+    "company_id": {
+      "type": "string"
+    },
+    "created_by_name": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "concepto",
+    "categoria",
+    "fecha",
+    "total"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

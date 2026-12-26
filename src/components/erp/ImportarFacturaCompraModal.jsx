@@ -3,13 +3,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Upload, Loader2, Sparkles, FileText, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { base44 } from '@/api/base44Client';
 import { getSessionToken } from '@/lib/passwordHash';
 import { subirFotoObra } from '@/lib/obra-uploads';
-import { GASTOS } from '@/lib/finanzas';
 import { calcTotales, euros } from '@/lib/erp-config';
 
 const hoy = () => new Date().toISOString().slice(0, 10);
@@ -58,7 +56,6 @@ export default function ImportarFacturaCompraModal({ open, onClose, proveedores 
         fecha: (d.fecha || '').slice(0, 10) || hoy(),
         fecha_pago: (d.fecha_pago || '').slice(0, 10) || '',
         iva: Number(d.iva) || 21,
-        gasto_tipo: d.gasto_tipo || 'productos',
         lineas: lineas.length ? lineas : [{ concepto: 'Según factura', unidad: 'ud', cantidad: 1, precio_unitario: Number(d.total) || 0, descuento: 0 }],
       });
     } catch (e) {
@@ -91,7 +88,6 @@ export default function ImportarFacturaCompraModal({ open, onClose, proveedores 
         proveedor_nombre: datos.proveedor,
         fecha: datos.fecha,
         fecha_pago: datos.fecha_pago || null,
-        gasto_tipo: datos.gasto_tipo,
         factura_url: facturaUrl,
         factura_nombre: file?.name || '',
         lineas: datos.lineas.map(l => ({
@@ -163,15 +159,6 @@ export default function ImportarFacturaCompraModal({ open, onClose, proveedores 
                 <div>
                   <Label>Fecha de pago</Label>
                   <Input type="date" value={datos.fecha_pago || ''} onChange={e => setDatos(p => ({ ...p, fecha_pago: e.target.value }))} className="mt-1" />
-                </div>
-                <div>
-                  <Label>Tipo de gasto</Label>
-                  <Select value={datos.gasto_tipo} onValueChange={v => setDatos(p => ({ ...p, gasto_tipo: v }))}>
-                    <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {Object.entries(GASTOS).map(([k, v]) => <SelectItem key={k} value={k}>{v.label}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
                 </div>
                 <div>
                   <Label>IVA (%)</Label>

@@ -3,7 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { getSessionToken } from '@/lib/passwordHash';
 import { ENTIDADES } from '@/lib/erp-config';
 
-const VACIO = { proveedores: [], pedidos: [], compras: [], presupuestos: [], articulos: [], familias: [], albaranes: [], facturas: [] };
+const VACIO = { proveedores: [], pedidos: [], compras: [], presupuestos: [], articulos: [], familias: [], albaranes: [], facturas: [], gastos: [] };
 
 /**
  * Datos del módulo ERP. Con sesión de trabajador propio carga vía erpProxy
@@ -41,7 +41,7 @@ export function useErpData() {
         if (res.data?.error) throw new Error(res.data.error);
         return { ...VACIO, ...(res.data?.data || {}) };
       }
-      const [proveedores, pedidos, compras, presupuestos, articulos, familias, albaranes, facturas] = await Promise.all([
+      const [proveedores, pedidos, compras, presupuestos, articulos, familias, albaranes, facturas, gastos] = await Promise.all([
         base44.entities.Proveedor.list('-created_date'),
         base44.entities.Pedido.list('-created_date'),
         base44.entities.Compra.list('-created_date'),
@@ -50,8 +50,9 @@ export function useErpData() {
         base44.entities.FamiliaProducto.list('nombre'),
         base44.entities.AlbaranTrabajo.list('-fecha'),
         base44.entities.Factura.list('-fecha'),
+        base44.entities.Gasto.list('-fecha', 2000),
       ]);
-      return { proveedores, pedidos, compras, presupuestos, articulos, familias, albaranes, facturas };
+      return { proveedores, pedidos, compras, presupuestos, articulos, familias, albaranes, facturas, gastos };
     },
   });
 

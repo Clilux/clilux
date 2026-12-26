@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Pencil, FileText } from 'lucide-react';
 import { ESTADOS, euros } from '@/lib/erp-config';
-import { GASTOS, pagadoDe, saldoCompra } from '@/lib/finanzas';
+import { pagadoDe, saldoCompra } from '@/lib/finanzas';
 
 const fecha = (f) => {
   if (!f) return '—';
@@ -58,12 +58,6 @@ export default function DocumentoErpDetalle({ open, onClose, tipo, documento, pr
               <div>
                 <p className="text-xs text-slate-500">Nº factura proveedor</p>
                 <p className="font-medium text-slate-800">{d.num_factura}</p>
-              </div>
-            )}
-            {tipo === 'compra' && d.gasto_tipo && (
-              <div>
-                <p className="text-xs text-slate-500">Tipo de gasto</p>
-                <p className="font-medium text-slate-800">{GASTOS[d.gasto_tipo]?.label || d.gasto_tipo}</p>
               </div>
             )}
             {tipo === 'compra' && d.fecha_pago && (

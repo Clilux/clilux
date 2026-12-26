@@ -42,6 +42,7 @@ import ErpPartes from './pages/ErpPartes';
 import ErpAlbaranes from './pages/ErpAlbaranes';
 import ErpPedidos from './pages/ErpPedidos';
 import ErpCompras from './pages/ErpCompras';
+import ErpGastos from './pages/ErpGastos';
 import ErpProveedores from './pages/ErpProveedores';
 import ErpArticulos from './pages/ErpArticulos';
 import ErpFacturas from './pages/ErpFacturas';
@@ -151,6 +152,7 @@ const AuthenticatedApp = () => {
       <Route path="/ErpAlbaranes" element={<LayoutWrapper currentPageName="ErpAlbaranes"><ErpAlbaranes /></LayoutWrapper>} />
       <Route path="/ErpPedidos" element={<LayoutWrapper currentPageName="ErpPedidos"><ErpPedidos /></LayoutWrapper>} />
       <Route path="/ErpCompras" element={<LayoutWrapper currentPageName="ErpCompras"><ErpCompras /></LayoutWrapper>} />
+      <Route path="/ErpGastos" element={<LayoutWrapper currentPageName="ErpGastos"><ErpGastos /></LayoutWrapper>} />
       <Route path="/ErpProveedores" element={<LayoutWrapper currentPageName="ErpProveedores"><ErpProveedores /></LayoutWrapper>} />
       <Route path="/ErpArticulos" element={<LayoutWrapper currentPageName="ErpArticulos"><ErpArticulos /></LayoutWrapper>} />
       <Route path="/ErpFacturas" element={<LayoutWrapper currentPageName="ErpFacturas"><ErpFacturas /></LayoutWrapper>} />

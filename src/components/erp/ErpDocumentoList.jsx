@@ -16,9 +16,8 @@ import GenerarPedidoModal from '@/components/erp/GenerarPedidoModal';
 import ConvertirDocumentoModal from '@/components/erp/ConvertirDocumentoModal';
 import ImportarCorreoModal from '@/components/erp/ImportarCorreoModal';
 import ImportarFacturaCompraModal from '@/components/erp/ImportarFacturaCompraModal';
-import GastosComprasTab from '@/components/erp/GastosComprasTab';
 import RegistrarPagoModal from '@/components/erp/RegistrarPagoModal';
-import { GASTOS, diasVencidaCompra, pagadoDe, saldoCompra } from '@/lib/finanzas';
+import { diasVencidaCompra, pagadoDe, saldoCompra } from '@/lib/finanzas';
 import { CONVERSIONES, TIPOS_DOC } from '@/lib/documentos-erp';
 import { useErpData } from '@/hooks/useErpData';
 import { DOCS, ESTADOS, euros, siguienteNumero } from '@/lib/erp-config';
@@ -34,7 +33,6 @@ export default function ErpDocumentoList({ tipo }) {
   const { erp, clients, empresa, isLoading, saveDocumento, deleteDocumento, refresh, effectiveEmail, effectiveName, myTechRecord, isSessionTech } = useErpData();
   const [search, setSearch] = useState('');
   const [filtro, setFiltro] = useState('all');
-  const [tab, setTab] = useState('lista');
   const [importandoFactura, setImportandoFactura] = useState(false);
   const [pagando, setPagando] = useState(null);
   const [showForm, setShowForm] = useState(false);
@@ -83,15 +81,6 @@ export default function ErpDocumentoList({ tipo }) {
   const abrirEditar = (d) => { setEditando(d); setShowForm(true); };
 
   const clienteDe = (d) => clients.find(c => c.id === d.client_id) || null;
-
-  // Clasificación del gasto de una compra (gasolina, alquileres, productos...).
-  const clasificarGasto = async (c, gasto_tipo) => {
-    try {
-      await saveDocumento('compra', { gasto_tipo }, c.id);
-    } catch (e) {
-      toast.error(e.message || 'No se pudo clasificar el gasto');
-    }
-  };
 
   // Los pagos mandan: el estado de la compra se ajusta al importe pagado.
   const guardarPago = async (pagos) => {
@@ -169,30 +158,7 @@ export default function ErpDocumentoList({ tipo }) {
         </Button>
       )}
 
-      {esCompra && (
-        <div className="flex gap-1 mb-4 bg-white rounded-xl p-1 shadow-sm w-fit">
-          <Button
-            size="sm"
-            variant="ghost"
-            className={tab === 'lista' ? 'bg-indigo-600 hover:bg-indigo-700 text-white' : 'text-slate-600'}
-            onClick={() => setTab('lista')}
-          >
-            Facturas de compra
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            className={tab === 'gastos' ? 'bg-indigo-600 hover:bg-indigo-700 text-white' : 'text-slate-600'}
-            onClick={() => setTab('gastos')}
-          >
-            Gastos
-          </Button>
-        </div>
-      )}
-
-      {esCompra && tab === 'gastos' && <GastosComprasTab compras={lista} onClasificar={clasificarGasto} />}
-
-      <div className={esCompra && tab === 'gastos' ? 'hidden' : ''}>
+      <div>
       <div className="flex gap-3 mb-4 flex-wrap">
         <div className="relative flex-1 min-w-[200px]">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
@@ -256,9 +222,6 @@ export default function ErpDocumentoList({ tipo }) {
                         )}
                         {esCompra && (
                           <div className="text-xs text-slate-500 flex items-center gap-1.5 flex-wrap mt-0.5">
-                            {d.gasto_tipo && GASTOS[d.gasto_tipo] && (
-                              <span className={`px-1.5 py-0.5 rounded-full ${GASTOS[d.gasto_tipo].color}`}>{GASTOS[d.gasto_tipo].label}</span>
-                            )}
                             <span>Pagado {euros(pagadoDe(d))} · Falta {euros(saldoCompra(d))}</span>
                             {diasVencidaCompra(d) > 0 && (
                               <span className="inline-flex items-center gap-1 text-red-600 font-medium">
