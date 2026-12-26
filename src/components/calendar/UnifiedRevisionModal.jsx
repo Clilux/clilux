@@ -7,6 +7,7 @@ import { es } from 'date-fns/locale';
 import { Building2, Wrench, ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
+import { unifiedItemUrl } from '@/lib/revision-utils';
 
 const revisionTypeLabels = {
   monthly: 'Mensual',
@@ -59,11 +60,13 @@ export default function UnifiedRevisionModal({ open, onClose, revision, building
                     {revisionTypeLabels[item.original_revision_type] || item.original_revision_type}
                   </Badge>
                   <Link
-                    to={createPageUrl(`RevisionForm?equipment_id=${item.equipment_id}&revision_type=${item.original_revision_type}&unified_revision_id=${revision.id}&scheduled_date=${revision.scheduled_date}`)}
+                    to={item.completed_revision_id
+                      ? createPageUrl(`RevisionForm?id=${item.completed_revision_id}`)
+                      : unifiedItemUrl(revision.id, item)}
                     onClick={onClose}
                   >
                     <Button size="sm" variant="outline" className="h-7 text-xs gap-1">
-                      Realizar <ChevronRight className="h-3 w-3" />
+                      {item.completed_revision_id ? 'Ver' : 'Realizar'} <ChevronRight className="h-3 w-3" />
                     </Button>
                   </Link>
                 </div>

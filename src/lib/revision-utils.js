@@ -9,6 +9,14 @@ export const revisionTypeLabels = {
   unified: 'Unificada',
 };
 
+// Enlace al formulario de un equipo dentro de una revisión unificada
+export const unifiedItemUrl = (unifiedId, item) =>
+  `/RevisionForm?id=${unifiedId}&equipment_id=${item.equipment_id}&revision_type=${item.original_revision_type}`;
+
+// ¿Es este el equipo (y tipo) indicado dentro de una revisión unificada?
+export const isUnifiedItem = (item, equipmentId, revisionType) =>
+  item.equipment_id === equipmentId && item.original_revision_type === revisionType;
+
 // Convierte true/false a Sí/No
 export function formatFieldValue(value) {
   if (value === true || value === 'true') return 'Sí';

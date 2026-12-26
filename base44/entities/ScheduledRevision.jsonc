@@ -90,6 +90,10 @@
           },
           "original_revision_type": {
             "type": "string"
+          },
+          "completed_revision_id": {
+            "type": "string",
+            "description": "ID de la revisi\u00f3n completada de este equipo (vac\u00edo = pendiente)"
           }
         }
       },

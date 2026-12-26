@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from "@/components/ui/button";
@@ -18,13 +18,23 @@ import { toast } from 'sonner';
 import { useCurrentTechnician } from '@/hooks/useCurrentTechnician';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { formatFieldValue, nextRevisionDate, revisionTypeLabels } from '@/lib/revision-utils';
+import { formatFieldValue, isUnifiedItem, nextRevisionDate, revisionTypeLabels } from '@/lib/revision-utils';
+import UnifiedRevisionList from '@/components/revisions/UnifiedRevisionList';
 
+// Al cambiar de revisión se reinicia el formulario para no arrastrar datos de otro equipo
 export default function RevisionForm() {
+  const { search } = useLocation();
+  return <RevisionFormContent key={search} />;
+}
+
+function RevisionFormContent() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const urlParams = new URLSearchParams(window.location.search);
   const scheduledRevisionId = urlParams.get('id');
+  // Equipo concreto dentro de una revisión unificada
+  const itemEquipmentId = urlParams.get('equipment_id');
+  const itemRevisionType = urlParams.get('revision_type');
   const { technician, user } = useCurrentTechnician();
   const sessionTechEmail = sessionStorage.getItem('technician_email');
 
@@ -46,23 +56,47 @@ export default function RevisionForm() {
   };
 
   // Carga todo en una sola llamada proxy cuando es técnico de sesión
+  const loadDetail = async () => {
+    if (isTechSession) {
+      const r = await proxy('revision_detail', { revision_id: scheduledRevisionId });
+      return r.data || null;
+    }
+    // directo: cargar revisión, luego equipo/cliente/edificio
+    const revItems = await base44.entities.ScheduledRevision.filter({ id: scheduledRevisionId });
+    const rev = revItems[0] || null;
+    if (!rev) return null;
+    const [eqItems, cliItems, bldItems] = await Promise.all([
+      rev.equipment_id ? base44.entities.Equipment.filter({ id: rev.equipment_id }) : [],
+      rev.client_id ? base44.entities.Client.filter({ id: rev.client_id }) : [],
+      rev.building_id ? base44.entities.Building.filter({ id: rev.building_id }) : [],
+    ]);
+    return { revision: rev, equipment: eqItems[0] || null, client: cliItems[0] || null, building: bldItems[0] || null };
+  };
+
+  const loadEquipment = async (equipmentId) => {
+    if (isTechSession) {
+      const r = await proxy('equipment_detail', { equipment_id: equipmentId });
+      return r.data?.equipment || null;
+    }
+    const items = await base44.entities.Equipment.filter({ id: equipmentId });
+    return items[0] || null;
+  };
+
   const { data: revisionDetail, isLoading } = useQuery({
-    queryKey: ['scheduled-revision-detail', scheduledRevisionId, isTechSession ? 'proxy' : 'direct'],
+    queryKey: ['scheduled-revision-detail', scheduledRevisionId, itemEquipmentId, itemRevisionType, isTechSession ? 'proxy' : 'direct'],
     queryFn: async () => {
-      if (isTechSession) {
-        const r = await proxy('revision_detail', { revision_id: scheduledRevisionId });
-        return r.data || null;
-      }
-      // directo: cargar revisión, luego equipo/cliente/edificio
-      const revItems = await base44.entities.ScheduledRevision.filter({ id: scheduledRevisionId });
-      const rev = revItems[0] || null;
-      if (!rev) return null;
-      const [eqItems, cliItems, bldItems] = await Promise.all([
-        rev.equipment_id ? base44.entities.Equipment.filter({ id: rev.equipment_id }) : [],
-        rev.client_id ? base44.entities.Client.filter({ id: rev.client_id }) : [],
-        rev.building_id ? base44.entities.Building.filter({ id: rev.building_id }) : [],
-      ]);
-      return { revision: rev, equipment: eqItems[0] || null, client: cliItems[0] || null, building: bldItems[0] || null };
+      const detail = await loadDetail();
+      if (!detail?.revision?.is_unified_revision) return detail;
+
+      // Unificada: con un equipo elegido se abre su formulario; si no (o si ya está hecho), la lista
+      const item = (detail.revision.unified_equipment_info || [])
+        .find((i) => isUnifiedItem(i, itemEquipmentId, itemRevisionType));
+      if (!item || item.completed_revision_id) return { ...detail, showUnifiedList: true };
+      return {
+        ...detail,
+        revision: { ...detail.revision, equipment_id: item.equipment_id, revision_type: item.original_revision_type },
+        equipment: await loadEquipment(item.equipment_id),
+      };
     },
     enabled: !!scheduledRevisionId,
   });
@@ -140,6 +174,38 @@ export default function RevisionForm() {
     }
   }, [scheduledRevision, previousPendingRevisions]);
 
+  const updateRevision = (updates) => isTechSession
+    ? proxy('revision_update', { revision_id: scheduledRevisionId, updates })
+    : base44.entities.ScheduledRevision.update(scheduledRevisionId, updates);
+
+  // Guarda la revisión del equipo como registro propio y la marca como hecha en la
+  // unificada, que se cierra cuando todos sus equipos están revisados
+  const completeUnifiedItem = async (updates) => {
+    const record = {
+      equipment_id: scheduledRevision.equipment_id,
+      client_id: scheduledRevision.client_id,
+      building_id: scheduledRevision.building_id,
+      revision_type: scheduledRevision.revision_type,
+      scheduled_date: scheduledRevision.scheduled_date,
+      ...updates,
+    };
+    const created = isTechSession
+      ? (await proxy('revision_create', { record })).data
+      : await base44.entities.ScheduledRevision.create(record);
+
+    const latest = await loadDetail();
+    const items = (latest.revision.unified_equipment_info || []).map((i) =>
+      isUnifiedItem(i, itemEquipmentId, itemRevisionType) ? { ...i, completed_revision_id: created.id } : i);
+    await updateRevision({
+      unified_equipment_info: items,
+      ...(items.every((i) => i.completed_revision_id) && {
+        status: 'completed',
+        completed_date: updates.completed_date,
+        technician_name: updates.technician_name,
+      }),
+    });
+  };
+
   const saveMutation = useMutation({
     mutationFn: async () => {
       const completedDate = completionDate || new Date().toISOString().split('T')[0];
@@ -153,10 +219,10 @@ export default function RevisionForm() {
         technician_id: technician?.id || '',
         technician_email: user?.email || sessionTechEmail || '',
       };
-      if (isTechSession) {
-        await proxy('revision_update', { revision_id: scheduledRevisionId, updates });
+      if (scheduledRevision?.is_unified_revision) {
+        await completeUnifiedItem(updates);
       } else {
-        await base44.entities.ScheduledRevision.update(scheduledRevisionId, updates);
+        await updateRevision(updates);
       }
 
       // Crear la siguiente revisión automáticamente
@@ -184,6 +250,8 @@ export default function RevisionForm() {
       queryClient.invalidateQueries({ queryKey: ['scheduled-revisions'] });
       queryClient.invalidateQueries({ queryKey: ['scheduled-revision-detail', scheduledRevisionId] });
       queryClient.invalidateQueries({ queryKey: ['equipment'] });
+      queryClient.invalidateQueries({ queryKey: ['revisions-building'] });
+      queryClient.invalidateQueries({ queryKey: ['proxy-building-detail'] });
       toast.success('Revisión completada');
       navigate(-1);
     },
@@ -266,6 +334,10 @@ export default function RevisionForm() {
         </div>
       </div>
     );
+  }
+
+  if (revisionDetail?.showUnifiedList) {
+    return <UnifiedRevisionList revision={scheduledRevision} client={client} building={building} />;
   }
 
   if (!scheduledRevision || !equipment) {
