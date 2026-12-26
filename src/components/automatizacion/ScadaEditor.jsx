@@ -21,7 +21,7 @@ const PALETA = [
 ];
 
 /** Editor de un panel SCADA: imagen de fondo y elementos personalizables. */
-export default function ScadaEditor({ scada, clients = [], onSave, onDelete, onBack }) {
+export default function ScadaEditor({ scada, clients = [], valores = {}, onSave, onDelete, onBack }) {
   const navigate = useNavigate();
   const [form, setForm] = useState(() => ({
     nombre: scada?.nombre || '',
@@ -153,6 +153,7 @@ export default function ScadaEditor({ scada, clients = [], onSave, onDelete, onB
           <div className="w-full overflow-x-auto overflow-y-hidden h-[45vh] md:h-[52vh] lg:h-[60vh] min-h-[300px]">
             <ScadaCanvas
               scada={form}
+              valores={valores}
               fit="height"
               editable={modo === 'editar'}
               selectedId={selectedId}
@@ -200,7 +201,7 @@ export default function ScadaEditor({ scada, clients = [], onSave, onDelete, onB
               Elementos ({form.elementos.length})
             </p>
             {modo === 'editar' ? (
-              <ScadaElementPanel elemento={seleccionado} onChange={updateElemento} onDelete={borrarElemento} />
+              <ScadaElementPanel elemento={seleccionado} valores={valores} onChange={updateElemento} onDelete={borrarElemento} />
             ) : (
               <p className="text-sm text-slate-400">Cambia a modo Editar para personalizar los elementos.</p>
             )}

@@ -6,9 +6,11 @@ import AutomatizacionLayout from '@/components/automatizacion/AutomatizacionLayo
 import ScadaCard from '@/components/automatizacion/ScadaCard';
 import ScadaEditor from '@/components/automatizacion/ScadaEditor';
 import { useAutomatizacion } from '@/hooks/useAutomatizacion';
+import { useShelly } from '@/hooks/useShelly';
 
 export default function AutomatizacionScada() {
   const { scadas, clients, isLoading, saveScada, deleteScada } = useAutomatizacion();
+  const { valores } = useShelly();
   const [editing, setEditing] = useState(null); // null = listado | {} = nuevo | scada = editar
 
   return (
@@ -17,6 +19,7 @@ export default function AutomatizacionScada() {
         <ScadaEditor
           scada={editing.id ? editing : null}
           clients={clients}
+          valores={valores}
           onSave={saveScada}
           onDelete={deleteScada}
           onBack={() => setEditing(null)}
@@ -48,7 +51,7 @@ export default function AutomatizacionScada() {
             </Card>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 md:gap-5">
-              {scadas.map(s => <ScadaCard key={s.id} scada={s} onOpen={setEditing} />)}
+              {scadas.map(s => <ScadaCard key={s.id} scada={s} valores={valores} onOpen={setEditing} />)}
             </div>
           )}
         </>

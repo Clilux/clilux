@@ -42,7 +42,7 @@ export const MODULOS_INFO = [
   {
     key: 'automatizacion',
     label: 'Automatización',
-    descripcion: 'Integraciones Loxone, Airzone y paneles SCADA.',
+    descripcion: 'Integraciones Loxone, Airzone, Shelly y paneles SCADA.',
   },
   {
     key: 'erp',

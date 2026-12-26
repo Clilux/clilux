@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Cpu, LayoutDashboard, Zap, Wind, MonitorSmartphone } from 'lucide-react';
+import { Cpu, LayoutDashboard, Zap, Wind, Plug, MonitorSmartphone } from 'lucide-react';
 import ModoSwitchButton from '@/components/modo/ModoSwitchButton';
 import AutomatizacionAccessGuard from '@/components/automatizacion/AutomatizacionAccessGuard';
 
@@ -8,6 +8,7 @@ const NAV = [
   { id: 'inicio', label: 'Inicio', ruta: '/Automatizacion', icon: LayoutDashboard },
   { id: 'loxone', label: 'Loxone', ruta: '/AutomatizacionLoxone', icon: Zap },
   { id: 'airzone', label: 'Airzone', ruta: '/AutomatizacionAirzone', icon: Wind },
+  { id: 'shelly', label: 'Shelly', ruta: '/AutomatizacionShelly', icon: Plug },
   { id: 'scada', label: 'SCADA', ruta: '/AutomatizacionScada', icon: MonitorSmartphone },
 ];
 
@@ -23,7 +24,7 @@ export default function AutomatizacionLayout({ active, children }) {
             </div>
             <div className="min-w-0">
               <p className="text-white font-bold leading-tight md:text-2xl">Automatización</p>
-              <p className="text-emerald-200 text-xs md:text-base truncate">Loxone · Airzone · SCADA</p>
+              <p className="text-emerald-200 text-xs md:text-base truncate">Loxone · Airzone · Shelly · SCADA</p>
             </div>
           </div>
           <ModoSwitchButton destino="servicios" />

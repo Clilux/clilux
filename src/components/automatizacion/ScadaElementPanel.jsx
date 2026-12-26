@@ -4,17 +4,19 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Trash2 } from 'lucide-react';
+import ScadaValorShelly from '@/components/automatizacion/ScadaValorShelly';
 import { ICONOS, ICONOS_LISTA, COLORES, TIPOS_ELEMENTO } from '@/lib/scada';
 
 const PAGINAS = [
   { value: 'ninguna', label: 'Sin acceso directo' },
   { value: 'ControlLoxone', label: 'Control Loxone' },
   { value: 'ControlClimatizacion', label: 'Control Airzone' },
+  { value: 'AutomatizacionShelly', label: 'Shelly' },
   { value: 'AutomatizacionScada', label: 'Paneles SCADA' },
 ];
 
 /** Propiedades del elemento seleccionado en el panel SCADA. */
-export default function ScadaElementPanel({ elemento, onChange, onDelete }) {
+export default function ScadaElementPanel({ elemento, valores, onChange, onDelete }) {
   if (!elemento) {
     return <p className="text-sm text-slate-400 py-6 text-center">Selecciona un elemento del panel para personalizarlo.</p>;
   }
@@ -37,6 +39,8 @@ export default function ScadaElementPanel({ elemento, onChange, onDelete }) {
           </SelectContent>
         </Select>
       </div>
+
+      <ScadaValorShelly elemento={elemento} valores={valores} onChange={onChange} />
 
       {elemento.tipo !== 'etiqueta' && (
         <div>

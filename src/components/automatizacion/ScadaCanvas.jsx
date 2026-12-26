@@ -9,7 +9,7 @@ import { ICONOS, tamanoDe } from '@/lib/scada';
  * fit = 'height' → el panel ocupa todo el alto disponible y, si con esa altura
  *                  es más ancho que su contenedor, se recorre en horizontal.
  */
-export default function ScadaCanvas({ scada, editable = false, fit = 'width', selectedId, onSelect, onMove, onDoubleClick }) {
+export default function ScadaCanvas({ scada, valores = {}, editable = false, fit = 'width', selectedId, onSelect, onMove, onDoubleClick }) {
   const ref = useRef(null);
   const [ratio, setRatio] = useState('16 / 10');
   const elementos = scada?.elementos || [];
@@ -66,6 +66,15 @@ export default function ScadaCanvas({ scada, editable = false, fit = 'width', se
         const t = tamanoDe(el.tamano);
         const sel = el.id === selectedId;
         const esEtiqueta = el.tipo === 'etiqueta';
+        const lectura = valores[el.ref_id];
+        const valor = el.ref_tipo === 'shelly' && (
+          <span
+            className={`font-bold text-white px-1.5 py-0.5 rounded bg-slate-900/80 whitespace-nowrap ${lectura?.online ? '' : 'opacity-60'}`}
+            style={{ fontSize: t.text }}
+          >
+            {lectura ? `${lectura.texto}${lectura.online ? '' : ' (sin conexión)'}` : '—'}
+          </span>
+        );
         return (
           <button
             key={el.id}
@@ -103,6 +112,7 @@ export default function ScadaCanvas({ scada, editable = false, fit = 'width', se
                 )}
               </>
             )}
+            {valor}
           </button>
         );
       })}

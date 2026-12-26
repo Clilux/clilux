@@ -50,6 +50,7 @@ import ErpBalance from './pages/ErpBalance';
 import AutomatizacionHome from './pages/AutomatizacionHome';
 import AutomatizacionLoxone from './pages/AutomatizacionLoxone';
 import AutomatizacionAirzone from './pages/AutomatizacionAirzone';
+import AutomatizacionShelly from './pages/AutomatizacionShelly';
 import AutomatizacionScada from './pages/AutomatizacionScada';
 import ClientCitas from './pages/ClientCitas';
 import TecnicoCitas from './pages/TecnicoCitas';
@@ -161,6 +162,7 @@ const AuthenticatedApp = () => {
       <Route path="/Automatizacion" element={<LayoutWrapper currentPageName="Automatizacion"><AutomatizacionHome /></LayoutWrapper>} />
       <Route path="/AutomatizacionLoxone" element={<LayoutWrapper currentPageName="AutomatizacionLoxone"><AutomatizacionLoxone /></LayoutWrapper>} />
       <Route path="/AutomatizacionAirzone" element={<LayoutWrapper currentPageName="AutomatizacionAirzone"><AutomatizacionAirzone /></LayoutWrapper>} />
+      <Route path="/AutomatizacionShelly" element={<LayoutWrapper currentPageName="AutomatizacionShelly"><AutomatizacionShelly /></LayoutWrapper>} />
       <Route path="/AutomatizacionScada" element={<LayoutWrapper currentPageName="AutomatizacionScada"><AutomatizacionScada /></LayoutWrapper>} />
       <Route path="/ClientCitas" element={<PageTransition><ClientCitas /></PageTransition>} />
       <Route path="/TecnicoCitas" element={<LayoutWrapper currentPageName="TecnicoCitas"><TecnicoCitas /></LayoutWrapper>} />

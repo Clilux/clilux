@@ -1,13 +1,14 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
-import { Loader2, Cpu, Zap, Wind, MonitorSmartphone, ChevronRight } from 'lucide-react';
+import { Loader2, Cpu, Zap, Wind, Plug, MonitorSmartphone, ChevronRight } from 'lucide-react';
 import AutomatizacionLayout from '@/components/automatizacion/AutomatizacionLayout';
 import { useAutomatizacion } from '@/hooks/useAutomatizacion';
 
 const BLOQUES = [
   { id: 'loxone', label: 'Loxone', ruta: '/AutomatizacionLoxone', icon: Zap, desc: 'Miniservers y controles de domótica', bg: 'bg-emerald-100', color: 'text-emerald-700' },
   { id: 'airzone', label: 'Airzone', ruta: '/AutomatizacionAirzone', icon: Wind, desc: 'Climatización y confort por zonas', bg: 'bg-cyan-100', color: 'text-cyan-700' },
+  { id: 'shelly', label: 'Shelly', ruta: '/AutomatizacionShelly', icon: Plug, desc: 'Consumos, temperaturas y estados', bg: 'bg-sky-100', color: 'text-sky-700' },
   { id: 'scada', label: 'SCADA', ruta: '/AutomatizacionScada', icon: MonitorSmartphone, desc: 'Paneles con imagen propia y elementos', bg: 'bg-violet-100', color: 'text-violet-700' },
 ];
 
@@ -38,7 +39,7 @@ export default function AutomatizacionHome() {
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
         {BLOQUES.map(({ id, label, ruta, icon: Icon, desc, bg, color }) => (
           <Link key={id} to={ruta}>
             <Card className="p-6 border-0 shadow-sm hover:shadow-md transition-shadow cursor-pointer h-full">

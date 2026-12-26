@@ -329,7 +329,7 @@ function EditarClienteDialog({ company, onClose, onSave, saving }) {
                 </div>
                 <Badge className="bg-blue-600 text-white border-0 text-xs">Siempre activo</Badge>
               </div>
-              <ModuloToggle label="Automatización" desc="Loxone, Airzone y paneles SCADA." checked={modulos.automatizacion} onChange={(v) => setModulos(p => ({ ...p, automatizacion: v }))} />
+              <ModuloToggle label="Automatización" desc="Loxone, Airzone, Shelly y paneles SCADA." checked={modulos.automatizacion} onChange={(v) => setModulos(p => ({ ...p, automatizacion: v }))} />
               <ModuloToggle label="ERP" desc="Presupuestos, albaranes, pedidos, compras, artículos, proveedores." checked={modulos.erp} onChange={(v) => setModulos(p => ({ ...p, erp: v }))} />
               <div className="p-3 rounded-lg border border-slate-200 bg-white">
                 <p className="text-sm font-medium text-slate-700 mb-2">Cumplimiento normativo</p>

@@ -1,0 +1,71 @@
+{
+  "name": "ShellyCuenta",
+  "type": "object",
+  "properties": {
+    "nombre": {
+      "type": "string",
+      "description": "Nombre de la instalaci\u00f3n o cuenta (ej. 'Oficinas Centro')"
+    },
+    "servidor": {
+      "type": "string",
+      "description": "Servidor de Shelly Cloud de la cuenta (ej. shelly-103-eu.shelly.cloud)"
+    },
+    "auth_key": {
+      "type": "string",
+      "description": "Clave de autorizaci\u00f3n de Shelly Cloud. Solo la usa el servidor; nunca se env\u00eda a la pantalla."
+    },
+    "dispositivos": {
+      "type": "array",
+      "default": [],
+      "description": "Dispositivos Shelly de la cuenta que se quieren consultar",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Device Id de Shelly"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "ubicacion": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "company_id": {
+      "type": "string"
+    },
+    "created_by_name": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "nombre",
+    "servidor",
+    "auth_key"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

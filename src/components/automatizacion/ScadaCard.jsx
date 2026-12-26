@@ -5,11 +5,11 @@ import { MonitorSmartphone, Pencil, Building2, Layers } from 'lucide-react';
 import ScadaCanvas from '@/components/automatizacion/ScadaCanvas';
 
 /** Tarjeta de un panel SCADA en el listado. */
-export default function ScadaCard({ scada, onOpen }) {
+export default function ScadaCard({ scada, valores, onOpen }) {
   return (
     <Card className="border-0 shadow-sm overflow-hidden flex flex-col">
       <div className="p-3">
-        <ScadaCanvas scada={scada} />
+        <ScadaCanvas scada={scada} valores={valores} />
       </div>
       <div className="px-4 pb-4 flex-1 flex flex-col">
         <p className="font-semibold text-slate-800 flex items-center gap-2">
