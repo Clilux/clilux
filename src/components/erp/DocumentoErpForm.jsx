@@ -141,7 +141,7 @@ export default function DocumentoErpForm({ tipo, open, onClose, registro, numero
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="flex h-[94vh] max-h-[94vh] w-[97vw] max-w-[1600px] flex-col gap-0 overflow-hidden p-0">
         <DialogHeader className="shrink-0 border-b border-slate-200 px-6 py-4 pr-14">
-          <DialogTitle className="text-xl">{registro ? `Editar ${cfg.label.toLowerCase()}` : `Nuevo ${cfg.label.toLowerCase()}`}</DialogTitle>
+          <DialogTitle className="text-xl">{registro ? `Editar ${cfg.label.toLowerCase()}` : `${tipo === 'compra' ? 'Nueva' : 'Nuevo'} ${cfg.label.toLowerCase()}`}</DialogTitle>
         </DialogHeader>
 
         <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">

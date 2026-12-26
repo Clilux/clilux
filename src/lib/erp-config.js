@@ -50,8 +50,8 @@ export const DOCS = {
     ruta: '/ErpPedidos',
   },
   compra: {
-    label: 'Compra',
-    plural: 'Compras',
+    label: 'Factura proveedor',
+    plural: 'Facturas proveedor',
     prefix: 'FAC',
     party: 'proveedor',
     ruta: '/ErpCompras',

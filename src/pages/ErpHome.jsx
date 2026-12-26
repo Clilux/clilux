@@ -1,24 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Card } from "@/components/ui/card";
-import { Loader2, FileText, ShoppingCart, Receipt, Truck, ChevronRight, Boxes, Package, ClipboardList, ClipboardCheck, AlertTriangle, Euro, Scale, Wallet } from 'lucide-react';
+import { Loader2, ChevronRight, Boxes, AlertTriangle } from 'lucide-react';
 import ErpLayout from '@/components/erp/ErpLayout';
 import { useErpData } from '@/hooks/useErpData';
 import { esParte } from '@/lib/partes';
 import { euros, bajoStockMinimo, stockActual, stockMinimo } from '@/lib/erp-config';
-
-const MODULOS = [
-  { id: 'presupuestos', label: 'Presupuestos', ruta: '/ErpPresupuestos', icon: FileText, desc: 'Ofertas a clientes' },
-  { id: 'partes', label: 'Partes', ruta: '/ErpPartes', icon: ClipboardCheck, desc: 'Trabajos internos del técnico' },
-  { id: 'albaranes', label: 'Albaranes', ruta: '/ErpAlbaranes', icon: ClipboardList, desc: 'Documentos para el cliente' },
-  { id: 'pedidos', label: 'Pedidos', ruta: '/ErpPedidos', icon: ShoppingCart, desc: 'Compras a proveedores' },
-  { id: 'compras', label: 'Compras', ruta: '/ErpCompras', icon: Receipt, desc: 'Materiales: facturas de proveedor' },
-  { id: 'gastos', label: 'Gastos', ruta: '/ErpGastos', icon: Wallet, desc: 'Nóminas, seguros, recibos, comidas...' },
-  { id: 'facturas', label: 'Facturas', ruta: '/ErpFacturas', icon: Euro, desc: 'Facturación de venta y cobros' },
-  { id: 'balance', label: 'Balance', ruta: '/ErpBalance', icon: Scale, desc: 'Facturado, cobrado y pendiente' },
-  { id: 'proveedores', label: 'Proveedores', ruta: '/ErpProveedores', icon: Truck, desc: 'Fichas y contactos' },
-  { id: 'articulos', label: 'Artículos', ruta: '/ErpArticulos', icon: Package, desc: 'Catálogo y familias' },
-];
+import { GRUPOS_ERP } from '@/lib/erp-menu';
 
 export default function ErpHome() {
   const { erp, isLoading } = useErpData();
@@ -42,7 +30,7 @@ export default function ErpHome() {
   const resumen = [
     { label: 'Presupuestos abiertos', valor: presupuestosAbiertos.length, importe: suma(presupuestosAbiertos), color: 'text-blue-700', bg: 'bg-blue-100' },
     { label: 'Pedidos en curso', valor: pedidosPendientes.length, importe: suma(pedidosPendientes), color: 'text-indigo-700', bg: 'bg-indigo-100' },
-    { label: 'Compras por pagar', valor: comprasPendientes.length, importe: suma(comprasPendientes), color: 'text-amber-700', bg: 'bg-amber-100' },
+    { label: 'Facturas proveedor por pagar', valor: comprasPendientes.length, importe: suma(comprasPendientes), color: 'text-amber-700', bg: 'bg-amber-100' },
     { label: 'Albaranes de trabajo', valor: albaranes.length, importe: suma(albaranes), color: 'text-cyan-700', bg: 'bg-cyan-100' },
     { label: 'Proveedores', valor: proveedores.length, importe: null, color: 'text-emerald-700', bg: 'bg-emerald-100' },
     { label: 'Artículos en catálogo', valor: (erp.articulos || []).length, importe: null, color: 'text-violet-700', bg: 'bg-violet-100' },
@@ -69,7 +57,7 @@ export default function ErpHome() {
         </div>
         <div>
           <h1 className="text-xl md:text-3xl font-bold text-slate-800">Gestión comercial</h1>
-          <p className="text-xs md:text-base text-slate-400">Presupuestos, albaranes, pedidos, compras y proveedores</p>
+          <p className="text-xs md:text-base text-slate-400">Ventas, compras y balance</p>
         </div>
       </div>
 
@@ -110,8 +98,11 @@ export default function ErpHome() {
             </Card>
           )}
 
-          <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-3">
-            {MODULOS.map(({ id, label, ruta, icon: Icon, desc }) => (
+          {GRUPOS_ERP.map(grupo => (
+          <section key={grupo.label} className="mb-6">
+            <h2 className="text-base md:text-lg font-semibold text-slate-700 mb-2">{grupo.label}</h2>
+            <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-3">
+            {grupo.items.map(({ id, label, ruta, icon: Icon, desc }) => (
               <Link key={id} to={ruta}>
                 <Card className="p-4 border-0 shadow-sm hover:shadow-md transition-shadow cursor-pointer h-full">
                   <div className="flex items-center justify-between gap-3">
@@ -129,7 +120,9 @@ export default function ErpHome() {
                 </Card>
               </Link>
             ))}
-          </div>
+            </div>
+          </section>
+          ))}
         </>
       )}
     </ErpLayout>

@@ -104,10 +104,10 @@ export default function ImportarFacturaCompraModal({ open, onClose, proveedores 
         pagos: [],
         importe_pagado: 0,
       });
-      toast.success('Compra creada desde la factura');
+      toast.success('Factura de proveedor guardada');
       cerrar();
     } catch (e) {
-      toast.error(e.message || 'No se pudo crear la compra');
+      toast.error(e.message || 'No se pudo guardar la factura');
     } finally {
       setGuardando(false);
     }
@@ -145,7 +145,7 @@ export default function ImportarFacturaCompraModal({ open, onClose, proveedores 
                   <Label>Proveedor</Label>
                   <Input value={datos.proveedor} onChange={e => setDatos(p => ({ ...p, proveedor: e.target.value }))} className="mt-1" />
                   <p className="text-[11px] mt-1 text-slate-400">
-                    {proveedorMatch ? `Coincide con la ficha "${proveedorMatch.nombre}"` : 'Sin ficha de proveedor: se guardará el nombre en la compra'}
+                    {proveedorMatch ? `Coincide con la ficha "${proveedorMatch.nombre}"` : 'Sin ficha de proveedor: se guardará el nombre en la factura'}
                   </p>
                 </div>
                 <div>
@@ -217,7 +217,7 @@ export default function ImportarFacturaCompraModal({ open, onClose, proveedores 
             </Button>
           ) : (
             <Button onClick={crear} disabled={guardando || !datos.lineas.length} className="bg-emerald-600 hover:bg-emerald-700 text-white">
-              {guardando ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : null}Crear compra
+              {guardando ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : null}Guardar factura
             </Button>
           )}
         </div>

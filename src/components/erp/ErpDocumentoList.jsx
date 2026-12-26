@@ -43,7 +43,8 @@ export default function ErpDocumentoList({ tipo }) {
   const [enviandoDoc, setEnviandoDoc] = useState(null);
   const [importando, setImportando] = useState(false);
 
-  const lista = erp[cfg.plural.toLowerCase()] || [];
+  const seccion = TIPOS_DOC[tipo].lista;
+  const lista = erp[seccion] || [];
   const estados = ESTADOS[tipo];
   const esPresupuesto = tipo === 'presupuesto';
   const esCompra = tipo === 'compra';
@@ -110,7 +111,7 @@ export default function ErpDocumentoList({ tipo }) {
   };
 
   return (
-    <ErpLayout active={cfg.plural.toLowerCase()}>
+    <ErpLayout active={seccion}>
       <div className="flex items-center justify-between gap-3 mb-5">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-indigo-100 flex items-center justify-center">
@@ -193,7 +194,7 @@ export default function ErpDocumentoList({ tipo }) {
           <FileText className="h-12 w-12 text-slate-300 mx-auto mb-3" />
           <p className="text-slate-500 md:text-lg">No hay {cfg.plural.toLowerCase()} que mostrar</p>
           <Button onClick={abrirNuevo} className="mt-4 bg-indigo-600 hover:bg-indigo-700 text-white">
-            <Plus className="h-4 w-4 mr-2" />Crear el primero
+            <Plus className="h-4 w-4 mr-2" />Crear {cfg.label.toLowerCase()}
           </Button>
         </Card>
       ) : (

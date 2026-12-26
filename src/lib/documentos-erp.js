@@ -15,7 +15,7 @@ export const TIPOS_DOC = {
   presupuesto: { label: 'Presupuesto', plural: 'Presupuestos', prefix: 'PRES', entidad: 'Presupuesto', parte: 'cliente', campoEstado: 'status', lista: 'presupuestos' },
   albaran: { label: 'Albarán', plural: 'Albaranes', prefix: 'ALB', entidad: 'AlbaranTrabajo', parte: 'cliente', campoEstado: 'estado', lista: 'albaranes' },
   pedido: { label: 'Pedido', plural: 'Pedidos', prefix: 'PED', entidad: 'Pedido', parte: 'proveedor', campoEstado: 'estado', lista: 'pedidos' },
-  compra: { label: 'Compra', plural: 'Compras', prefix: 'FAC', entidad: 'Compra', parte: 'proveedor', campoEstado: 'estado', lista: 'compras' },
+  compra: { label: 'Factura proveedor', plural: 'Facturas proveedor', prefix: 'FAC', entidad: 'Compra', parte: 'proveedor', campoEstado: 'estado', lista: 'compras' },
   factura: { label: 'Factura', plural: 'Facturas', prefix: 'FRA', entidad: 'Factura', parte: 'cliente', campoEstado: 'estado_cobro', lista: 'facturas' },
 };
 

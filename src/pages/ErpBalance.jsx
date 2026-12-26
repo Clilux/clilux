@@ -98,7 +98,7 @@ export default function ErpBalance() {
                 </div>
               </div>
               <div className="text-right text-xs md:text-sm text-slate-500">
-                <p>{ventas.count} factura{ventas.count !== 1 ? 's' : ''} · {materiales.count} compra{materiales.count !== 1 ? 's' : ''} · {gastos.count} gasto{gastos.count !== 1 ? 's' : ''}</p>
+                <p>{ventas.count} factura{ventas.count !== 1 ? 's' : ''} · {materiales.count} de proveedor · {gastos.count} gasto{gastos.count !== 1 ? 's' : ''}</p>
                 <p className="text-slate-400">{meses ? `Últimos ${meses} mes${meses !== 1 ? 'es' : ''}` : 'Histórico completo'}</p>
               </div>
             </div>
@@ -114,7 +114,7 @@ export default function ErpBalance() {
             </div>
           </div>
 
-          {[['Compras (materiales)', materiales], ['Gastos', gastos]].map(([titulo, r]) => (
+          {[['Facturas proveedor (materiales)', materiales], ['Gastos', gastos]].map(([titulo, r]) => (
             <div key={titulo}>
               <p className="text-sm font-semibold text-slate-600 mb-2">{titulo}</p>
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -175,7 +175,7 @@ export default function ErpBalance() {
             <div className="flex items-center justify-between mb-3">
               <p className="text-sm font-semibold text-slate-700">Pagos vencidos</p>
               <div className="flex gap-3">
-                <Link to="/ErpCompras" className="text-xs text-indigo-600 hover:underline">Ver compras</Link>
+                <Link to="/ErpCompras" className="text-xs text-indigo-600 hover:underline">Ver facturas proveedor</Link>
                 <Link to="/ErpGastos" className="text-xs text-indigo-600 hover:underline">Ver gastos</Link>
               </div>
             </div>
