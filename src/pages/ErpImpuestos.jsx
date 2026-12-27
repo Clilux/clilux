@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Download, Landmark, Loader2 } from 'lucide-react';
 import ErpLayout from '@/components/erp/ErpLayout';
+import FiltroPeriodo from '@/components/erp/FiltroPeriodo';
+import { anioActual } from '@/lib/periodo';
 import ResumenIva from '@/components/impuestos/ResumenIva';
 import TablaImpuestos from '@/components/impuestos/TablaImpuestos';
 import { useErpData } from '@/hooks/useErpData';
@@ -40,13 +41,12 @@ const TERCEROS = [
 /** Libros de IVA, resumen trimestral y operaciones con terceros. */
 export default function ErpImpuestos() {
   const { companyId } = useErpData();
-  const ahora = new Date();
-  const [ejercicio, setEjercicio] = useState(String(ahora.getFullYear()));
-  const [trimestre, setTrimestre] = useState(String(Math.ceil((ahora.getMonth() + 1) / 3)));
+  const [periodo, setPeriodo] = useState({ anio: anioActual(), parte: `T${Math.ceil((new Date().getMonth() + 1) / 3)}` });
+  const { anio: ejercicio, parte } = periodo;
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['erp-data', 'libros', companyId, ejercicio, trimestre],
-    queryFn: () => facturacion('libros', { company_id: companyId, ejercicio: Number(ejercicio), trimestre: Number(trimestre) }),
+    queryKey: ['erp-data', 'libros', companyId, ejercicio, parte],
+    queryFn: () => facturacion('libros', { company_id: companyId, ejercicio: Number(ejercicio), periodo: parte }),
     enabled: !!companyId,
     retry: false,
   });
@@ -66,18 +66,8 @@ export default function ErpImpuestos() {
           </div>
         </div>
         <div className="flex gap-2 flex-wrap">
-          <Select value={ejercicio} onValueChange={setEjercicio}>
-            <SelectTrigger aria-label="Año" className="w-24 bg-white"><SelectValue /></SelectTrigger>
-            <SelectContent>{[0, 1, 2, 3, 4].map(i => { const a = String(ahora.getFullYear() - i); return <SelectItem key={a} value={a}>{a}</SelectItem>; })}</SelectContent>
-          </Select>
-          <Select value={trimestre} onValueChange={setTrimestre}>
-            <SelectTrigger aria-label="Periodo" className="w-40 bg-white"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {[1, 2, 3, 4].map(t => <SelectItem key={t} value={String(t)}>{t}º trimestre</SelectItem>)}
-              <SelectItem value="0">Todo el año</SelectItem>
-            </SelectContent>
-          </Select>
-          <Button disabled={!data} onClick={() => exportarLibros(data, `${ejercicio}${trimestre === '0' ? '' : `_${trimestre}T`}`)} className="bg-indigo-600 hover:bg-indigo-700 text-white">
+          <FiltroPeriodo value={periodo} onChange={setPeriodo} obligatorio />
+          <Button disabled={!data} onClick={() => exportarLibros(data, `${ejercicio}${parte === 'anio' ? '' : `_${parte}`}`)} className="md:h-11 bg-indigo-600 hover:bg-indigo-700 text-white">
             <Download />Excel
           </Button>
         </div>

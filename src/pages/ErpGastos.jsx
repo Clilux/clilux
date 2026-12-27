@@ -9,7 +9,9 @@ import ErpLayout from '@/components/erp/ErpLayout';
 import GastoCard from '@/components/erp/GastoCard';
 import GastoForm from '@/components/erp/GastoForm';
 import RegistrarPagoModal from '@/components/erp/RegistrarPagoModal';
+import FiltroPeriodo from '@/components/erp/FiltroPeriodo';
 import { useErpData } from '@/hooks/useErpData';
+import { SIN_PERIODO, filtrarPeriodo, hayPeriodo } from '@/lib/periodo';
 import { euros } from '@/lib/erp-config';
 import { GASTOS, estadoCompra, resumenCompras, sumaPagos } from '@/lib/finanzas';
 
@@ -18,11 +20,12 @@ export default function ErpGastos() {
   const { erp, clients, isLoading, saveDocumento, deleteDocumento, effectiveName, myTechRecord } = useErpData();
   const [search, setSearch] = useState('');
   const [categoria, setCategoria] = useState('all');
+  const [periodo, setPeriodo] = useState(SIN_PERIODO);
   const [editando, setEditando] = useState(null); // {} = nuevo
   const [pagando, setPagando] = useState(null);
 
   const q = search.trim().toLowerCase();
-  const lista = (erp.gastos || [])
+  const lista = filtrarPeriodo(erp.gastos, periodo)
     .filter(g => categoria === 'all' || g.categoria === categoria)
     .filter(g => !q || `${g.concepto} ${g.proveedor_nombre || ''}`.toLowerCase().includes(q))
     .sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
@@ -82,6 +85,7 @@ export default function ErpGastos() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
           <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar por concepto o a quién se paga..." className="pl-9 md:h-11 bg-white" />
         </div>
+        <FiltroPeriodo value={periodo} onChange={setPeriodo} registros={erp.gastos} />
         <Select value={categoria} onValueChange={setCategoria}>
           <SelectTrigger className="w-full sm:w-56 md:h-11 bg-white"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -106,7 +110,7 @@ export default function ErpGastos() {
         <Card className="p-12 text-center border-0 shadow-sm">
           <Wallet className="h-12 w-12 text-slate-300 mx-auto mb-3" />
           <p className="text-slate-500">
-            {q || categoria !== 'all' ? 'Ningún gasto coincide con el filtro' : 'Todavía no hay gastos registrados'}
+            {q || categoria !== 'all' || hayPeriodo(periodo) ? 'Ningún gasto coincide con el filtro' : 'Todavía no hay gastos registrados'}
           </p>
         </Card>
       ) : (

@@ -9,6 +9,13 @@ export const REGIMENES = {
   exenta: 'Exenta de IVA',
 };
 
+export const FRECUENCIAS = {
+  mensual: 'Mes',
+  trimestral: 'Trimestre',
+  semestral: 'Semestre',
+  anual: 'Año',
+};
+
 export const TIPOS_IVA = [21, 10, 4];
 
 /** Totales de la factura mientras se escribe. El importe definitivo lo fija el servidor. */

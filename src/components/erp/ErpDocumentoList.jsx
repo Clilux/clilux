@@ -20,6 +20,8 @@ import RegistrarPagoModal from '@/components/erp/RegistrarPagoModal';
 import { diasVencidaCompra, pagadoDe, saldoCompra } from '@/lib/finanzas';
 import { CONVERSIONES, TIPOS_DOC } from '@/lib/documentos-erp';
 import { useErpData } from '@/hooks/useErpData';
+import FiltroPeriodo from '@/components/erp/FiltroPeriodo';
+import { SIN_PERIODO, filtrarPeriodo } from '@/lib/periodo';
 import { DOCS, ESTADOS, euros, siguienteNumero } from '@/lib/erp-config';
 
 const fecha = (f) => {
@@ -33,6 +35,7 @@ export default function ErpDocumentoList({ tipo }) {
   const { erp, clients, empresa, isLoading, saveDocumento, deleteDocumento, refresh, effectiveEmail, effectiveName, myTechRecord, isSessionTech } = useErpData();
   const [search, setSearch] = useState('');
   const [filtro, setFiltro] = useState('all');
+  const [periodo, setPeriodo] = useState(SIN_PERIODO);
   const [importandoFactura, setImportandoFactura] = useState(false);
   const [pagando, setPagando] = useState(null);
   const [showForm, setShowForm] = useState(false);
@@ -44,7 +47,8 @@ export default function ErpDocumentoList({ tipo }) {
   const [importando, setImportando] = useState(false);
 
   const seccion = TIPOS_DOC[tipo].lista;
-  const lista = erp[seccion] || [];
+  const todos = erp[seccion] || []; // la numeración cuenta siempre con todos
+  const lista = filtrarPeriodo(todos, periodo);
   const estados = ESTADOS[tipo];
   const esPresupuesto = tipo === 'presupuesto';
   const esCompra = tipo === 'compra';
@@ -103,7 +107,7 @@ export default function ErpDocumentoList({ tipo }) {
   const crearDesdeFactura = async (record) => {
     await saveDocumento('compra', {
       ...record,
-      numero: siguienteNumero('FAC', lista),
+      numero: siguienteNumero('FAC', todos),
       company_id: companyId,
       created_by_name: effectiveName,
     });
@@ -165,6 +169,7 @@ export default function ErpDocumentoList({ tipo }) {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
           <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar por número o nombre..." className="pl-9 md:h-11 md:text-base bg-white" />
         </div>
+        <FiltroPeriodo value={periodo} onChange={setPeriodo} registros={todos} />
         <Select value={filtro} onValueChange={setFiltro}>
           <SelectTrigger className="w-48 md:h-11 md:text-base bg-white"><SelectValue placeholder="Estado" /></SelectTrigger>
           <SelectContent>
@@ -306,7 +311,7 @@ export default function ErpDocumentoList({ tipo }) {
         open={showForm}
         onClose={() => setShowForm(false)}
         registro={editando}
-        numero={siguienteNumero(cfg.prefix, lista)}
+        numero={siguienteNumero(cfg.prefix, todos)}
         clients={clients}
         proveedores={erp.proveedores}
         articulos={erp.articulos}

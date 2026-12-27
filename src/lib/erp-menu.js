@@ -1,4 +1,4 @@
-import { FileText, ShoppingCart, Receipt, Truck, Package, ClipboardList, ClipboardCheck, Euro, Scale, Wallet, TrendingUp, ShoppingBag, Landmark } from 'lucide-react';
+import { FileText, ShoppingCart, Receipt, Truck, Package, ClipboardList, ClipboardCheck, Euro, Scale, Wallet, TrendingUp, ShoppingBag, Landmark, Repeat } from 'lucide-react';
 
 /** Secciones del ERP agrupadas. Las usan el menú superior y la página de inicio. */
 export const GRUPOS_ERP = [
@@ -7,6 +7,7 @@ export const GRUPOS_ERP = [
     icon: TrendingUp,
     items: [
       { id: 'facturas', label: 'Facturas', ruta: '/ErpFacturas', icon: Euro, desc: 'Facturación de venta y cobros' },
+      { id: 'periodicas', label: 'Periódicas', ruta: '/ErpPeriodicas', icon: Repeat, desc: 'Cuotas que se facturan solas' },
       { id: 'presupuestos', label: 'Presupuestos', ruta: '/ErpPresupuestos', icon: FileText, desc: 'Ofertas a clientes' },
       { id: 'articulos', label: 'Artículos', ruta: '/ErpArticulos', icon: Package, desc: 'Catálogo y familias' },
       { id: 'partes', label: 'Partes', ruta: '/ErpPartes', icon: ClipboardCheck, desc: 'Trabajos internos del técnico' },

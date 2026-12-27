@@ -12,7 +12,9 @@ import ConvertirParteModal from '@/components/trabajo/ConvertirParteModal';
 import ConvertirDocumentoModal from '@/components/erp/ConvertirDocumentoModal';
 import DeleteConfirmDialog from '@/components/ui/DeleteConfirmDialog';
 import { useAlbaranesTrabajo } from '@/hooks/useAlbaranesTrabajo';
+import FiltroPeriodo from '@/components/erp/FiltroPeriodo';
 import { esParte } from '@/lib/partes';
+import { SIN_PERIODO, filtrarPeriodo } from '@/lib/periodo';
 import { euros } from '@/lib/erp-config';
 
 /** Partes de trabajo: documento interno del técnico, convertible en albarán. */
@@ -28,15 +30,17 @@ export default function ErpPartes() {
   const [convirtiendo, setConvirtiendo] = useState(null);
   const [facturando, setFacturando] = useState(null);
   const [search, setSearch] = useState('');
+  const [periodo, setPeriodo] = useState(SIN_PERIODO);
 
   const partes = albaranes.filter(esParte);
   const soloAlbaranes = albaranes.filter(a => !esParte(a));
 
   const estaConvertido = (p) => p.estado === 'convertido' || !!p.albaran_id;
-  const pendientes = partes.filter(p => !estaConvertido(p)).length;
-  const convertidos = partes.filter(estaConvertido).length;
+  const delPeriodo = filtrarPeriodo(partes, periodo);
+  const pendientes = delPeriodo.filter(p => !estaConvertido(p)).length;
+  const convertidos = delPeriodo.filter(estaConvertido).length;
 
-  const filtered = partes.filter(p =>
+  const filtered = delPeriodo.filter(p =>
     !search ||
     (p.numero || '').toLowerCase().includes(search.toLowerCase()) ||
     (p.titulo || '').toLowerCase().includes(search.toLowerCase()) ||
@@ -108,7 +112,7 @@ export default function ErpPartes() {
 
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 mb-5">
         <Card className="p-4 border-0 shadow-sm">
-          <p className="text-2xl md:text-3xl font-bold text-slate-800">{partes.length}</p>
+          <p className="text-2xl md:text-3xl font-bold text-slate-800">{delPeriodo.length}</p>
           <p className="text-xs md:text-base text-slate-500">Partes registrados</p>
         </Card>
         <Card className="p-4 border-0 shadow-sm">
@@ -121,8 +125,9 @@ export default function ErpPartes() {
         </Card>
       </div>
 
-      <div className="mb-4">
-        <Input placeholder="Buscar por nº, título o cliente..." value={search} onChange={e => setSearch(e.target.value)} className="bg-white" />
+      <div className="flex gap-3 mb-4 flex-wrap">
+        <Input placeholder="Buscar por nº, título o cliente..." value={search} onChange={e => setSearch(e.target.value)} className="bg-white md:h-11 flex-1 min-w-[200px]" />
+        <FiltroPeriodo value={periodo} onChange={setPeriodo} registros={partes} />
       </div>
 
       {isLoading ? (
@@ -130,9 +135,9 @@ export default function ErpPartes() {
       ) : filtered.length === 0 ? (
         <Card className="p-10 text-center bg-white border-0 shadow-sm">
           <FileText className="h-10 w-10 text-slate-300 mx-auto mb-2" />
-          <p className="text-slate-400 text-sm">No hay partes de trabajo todavía</p>
+          <p className="text-slate-400 text-sm">{partes.length ? 'Ningún parte coincide con los filtros' : 'No hay partes de trabajo todavía'}</p>
           <Button className="mt-4 bg-indigo-600 hover:bg-indigo-700 text-white" onClick={() => { setEditing(null); setView('form'); }}>
-            <Plus className="h-4 w-4 mr-1" />Crear el primer parte
+            <Plus className="h-4 w-4 mr-1" />Nuevo parte
           </Button>
         </Card>
       ) : (

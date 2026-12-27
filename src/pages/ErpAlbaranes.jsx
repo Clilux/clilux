@@ -11,7 +11,9 @@ import AlbaranTrabajoForm from '@/components/trabajo/AlbaranTrabajoForm';
 import DeleteConfirmDialog from '@/components/ui/DeleteConfirmDialog';
 import ConvertirDocumentoModal from '@/components/erp/ConvertirDocumentoModal';
 import { useAlbaranesTrabajo } from '@/hooks/useAlbaranesTrabajo';
+import FiltroPeriodo from '@/components/erp/FiltroPeriodo';
 import { esParte } from '@/lib/partes';
+import { SIN_PERIODO, filtrarPeriodo } from '@/lib/periodo';
 import { euros } from '@/lib/erp-config';
 
 export default function ErpAlbaranes() {
@@ -25,11 +27,13 @@ export default function ErpAlbaranes() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [convirtiendo, setConvirtiendo] = useState(null);
   const [search, setSearch] = useState('');
+  const [periodo, setPeriodo] = useState(SIN_PERIODO);
 
   // Los partes de trabajo son documentos internos: aquí solo se listan albaranes.
   const soloAlbaranes = albaranes.filter(a => !esParte(a));
+  const delPeriodo = filtrarPeriodo(soloAlbaranes, periodo);
 
-  const filtered = soloAlbaranes.filter(a =>
+  const filtered = delPeriodo.filter(a =>
     !search ||
     (a.numero || '').toLowerCase().includes(search.toLowerCase()) ||
     (a.titulo || '').toLowerCase().includes(search.toLowerCase()) ||
@@ -88,12 +92,12 @@ export default function ErpAlbaranes() {
 
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 mb-5">
         <Card className="p-4 border-0 shadow-sm">
-          <p className="text-2xl md:text-3xl font-bold text-slate-800">{soloAlbaranes.length}</p>
+          <p className="text-2xl md:text-3xl font-bold text-slate-800">{delPeriodo.length}</p>
           <p className="text-xs md:text-base text-slate-500">Albaranes registrados</p>
         </Card>
         <Card className="p-4 border-0 shadow-sm">
           <p className="text-2xl md:text-3xl font-bold text-emerald-700">
-            {soloAlbaranes.filter(a => a.estado === 'firmado').length}
+            {delPeriodo.filter(a => a.estado === 'firmado').length}
           </p>
           <p className="text-xs md:text-base text-slate-500">Firmados por el cliente</p>
         </Card>
@@ -105,8 +109,9 @@ export default function ErpAlbaranes() {
         )}
       </div>
 
-      <div className="mb-4">
-        <Input placeholder="Buscar por nº, título o cliente..." value={search} onChange={e => setSearch(e.target.value)} className="bg-white" />
+      <div className="flex gap-3 mb-4 flex-wrap">
+        <Input placeholder="Buscar por nº, título o cliente..." value={search} onChange={e => setSearch(e.target.value)} className="bg-white md:h-11 flex-1 min-w-[200px]" />
+        <FiltroPeriodo value={periodo} onChange={setPeriodo} registros={soloAlbaranes} />
       </div>
 
       {isLoading ? (
@@ -114,9 +119,9 @@ export default function ErpAlbaranes() {
       ) : filtered.length === 0 ? (
         <Card className="p-10 text-center bg-white border-0 shadow-sm">
           <FileText className="h-10 w-10 text-slate-300 mx-auto mb-2" />
-          <p className="text-slate-400 text-sm">No hay albaranes todavía</p>
+          <p className="text-slate-400 text-sm">{soloAlbaranes.length ? 'Ningún albarán coincide con los filtros' : 'No hay albaranes todavía'}</p>
           <Button className="mt-4 bg-indigo-600 hover:bg-indigo-700 text-white" onClick={() => { setEditing(null); setView('form'); }}>
-            <Plus className="h-4 w-4 mr-1" />Crear el primer albarán
+            <Plus className="h-4 w-4 mr-1" />Nuevo albarán
           </Button>
         </Card>
       ) : (

@@ -1,0 +1,175 @@
+{
+  "name": "FacturaPeriodica",
+  "type": "object",
+  "properties": {
+    "client_id": {
+      "type": "string",
+      "description": "ID del cliente"
+    },
+    "cliente_nombre": {
+      "type": "string"
+    },
+    "frecuencia": {
+      "type": "string",
+      "enum": [
+        "mensual",
+        "trimestral",
+        "semestral",
+        "anual"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "yellow",
+        "purple"
+      ],
+      "default": "mensual"
+    },
+    "proxima_fecha": {
+      "type": "string",
+      "format": "date",
+      "description": "D\u00eda en que toca la pr\u00f3xima factura"
+    },
+    "dia": {
+      "type": "number",
+      "description": "D\u00eda del mes en que se factura (se conserva aunque un mes sea m\u00e1s corto)"
+    },
+    "fecha_fin": {
+      "type": "string",
+      "format": "date",
+      "description": "\u00daltima fecha en la que se puede facturar (vac\u00edo = sin fin)"
+    },
+    "modo": {
+      "type": "string",
+      "enum": [
+        "borrador",
+        "emitir"
+      ],
+      "enumColors": [
+        "gray",
+        "green"
+      ],
+      "default": "borrador",
+      "description": "borrador = se prepara para revisarla. emitir = se numera y emite sola."
+    },
+    "activa": {
+      "type": "boolean",
+      "default": true
+    },
+    "regimen": {
+      "type": "string",
+      "enum": [
+        "general",
+        "isp",
+        "exenta"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "gray"
+      ],
+      "default": "general"
+    },
+    "mencion_exencion": {
+      "type": "string"
+    },
+    "forma_pago": {
+      "type": "string",
+      "default": "transferencia"
+    },
+    "dias_vencimiento": {
+      "type": "number",
+      "default": 30,
+      "description": "D\u00edas para cobrar desde la fecha de la factura"
+    },
+    "lineas": {
+      "type": "array",
+      "description": "L\u00edneas de cada factura. El concepto admite {mes}, {trimestre} y {a\u00f1o}.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "concepto": {
+            "type": "string"
+          },
+          "unidad": {
+            "type": "string"
+          },
+          "cantidad": {
+            "type": "number"
+          },
+          "precio_unitario": {
+            "type": "number"
+          },
+          "descuento": {
+            "type": "number"
+          },
+          "iva": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "total": {
+      "type": "number",
+      "description": "Importe de cada factura con IVA"
+    },
+    "observaciones": {
+      "type": "string"
+    },
+    "contrato_id": {
+      "type": "string",
+      "description": "Contrato de mantenimiento del que sale la cuota"
+    },
+    "contrato_numero": {
+      "type": "string"
+    },
+    "ultima_generada": {
+      "type": "string",
+      "format": "date",
+      "description": "Fecha de la \u00faltima cuota generada"
+    },
+    "ultimo_error": {
+      "type": "string",
+      "description": "Motivo por el que la \u00faltima factura no se pudo generar o emitir"
+    },
+    "company_id": {
+      "type": "string"
+    },
+    "created_by_name": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "client_id",
+    "frecuencia",
+    "proxima_fecha"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

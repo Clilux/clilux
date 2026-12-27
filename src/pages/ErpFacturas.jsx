@@ -12,7 +12,9 @@ import RectificarModal from '@/components/facturas/RectificarModal';
 import EnviarFacturaModal from '@/components/facturas/EnviarFacturaModal';
 import AjustesFacturacionModal from '@/components/facturas/AjustesFacturacionModal';
 import RegistrarPagoModal from '@/components/erp/RegistrarPagoModal';
+import FiltroPeriodo from '@/components/erp/FiltroPeriodo';
 import { useErpData } from '@/hooks/useErpData';
+import { SIN_PERIODO, filtrarPeriodo } from '@/lib/periodo';
 import { ESTADOS_COBRO, estadoCobroFactura, hoy, netoFactura, resumenVentas } from '@/lib/finanzas';
 import { euros } from '@/lib/erp-config';
 import { descargarFacturaPDF, facturacion } from '@/lib/facturas';
@@ -22,10 +24,11 @@ export default function ErpFacturas() {
   const { erp, clients, isLoading, refresh, companyId } = useErpData();
   const [search, setSearch] = useState('');
   const [filtro, setFiltro] = useState('all');
+  const [periodo, setPeriodo] = useState(SIN_PERIODO);
   const [modal, setModal] = useState(null); // { tipo, factura }
   const [ocupada, setOcupada] = useState('');
 
-  const facturas = erp.facturas || [];
+  const facturas = filtrarPeriodo(erp.facturas, periodo);
   const resumen = resumenVentas(facturas);
   const q = search.toLowerCase();
   const visibles = facturas
@@ -137,10 +140,11 @@ export default function ErpFacturas() {
       <div className="flex gap-3 mb-4 flex-wrap">
         <div className="relative flex-1 min-w-[200px]">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-          <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar por número o cliente..." className="pl-9 bg-white" />
+          <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar por número o cliente..." className="pl-9 md:h-11 bg-white" />
         </div>
+        <FiltroPeriodo value={periodo} onChange={setPeriodo} registros={erp.facturas} />
         <Select value={filtro} onValueChange={setFiltro}>
-          <SelectTrigger className="w-56 bg-white"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-56 md:h-11 bg-white"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Todos los estados</SelectItem>
             {Object.entries(ESTADOS_COBRO).map(([k, v]) => <SelectItem key={k} value={k}>{v.label}</SelectItem>)}
@@ -153,8 +157,8 @@ export default function ErpFacturas() {
       ) : visibles.length === 0 ? (
         <Card className="p-12 text-center border-0 shadow-sm">
           <Receipt className="h-12 w-12 text-slate-300 mx-auto mb-3" />
-          <p className="text-slate-600">{facturas.length ? 'Ninguna factura coincide con la búsqueda' : 'Todavía no hay facturas'}</p>
-          {!facturas.length && <p className="text-sm text-slate-500 mt-1">Antes de emitir la primera, revisa la serie y la numeración en Ajustes.</p>}
+          <p className="text-slate-600">{erp.facturas.length ? 'Ninguna factura coincide con los filtros' : 'Todavía no hay facturas'}</p>
+          {!erp.facturas.length && <p className="text-sm text-slate-500 mt-1">Antes de emitir la primera, revisa la serie y la numeración en Ajustes.</p>}
         </Card>
       ) : (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">

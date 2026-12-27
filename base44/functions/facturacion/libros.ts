@@ -17,8 +17,11 @@ async function todos(entidad: any, query: any) {
 
 const trimestreDe = (fecha: string) => Math.ceil(Number(fecha.slice(5, 7)) / 3);
 
-/** Libros de IVA, resumen para el 303 y operaciones con terceros (347) de un ejercicio. */
-export async function libros(sr: any, companyId: string, ejercicio: number, trimestre: number) {
+/**
+ * Libros de IVA, resumen para el 303 y operaciones con terceros (347) de un ejercicio.
+ * periodo: 'T1'..'T4' = trimestre, 'M01'..'M12' = mes; otro valor = todo el año.
+ */
+export async function libros(sr: any, companyId: string, ejercicio: number, periodo: string) {
   const query = { company_id: companyId, fecha: { $gte: `${ejercicio}-01-01`, $lte: `${ejercicio}-12-31` } };
   const [facturas, compras, gastos, proveedores] = await Promise.all([
     todos(sr.Factura, { ...query, status: { $ne: 'borrador' } }),
@@ -62,7 +65,9 @@ export async function libros(sr: any, companyId: string, ejercicio: number, trim
     return [...mapa.values()].filter((t) => Math.abs(t.total) > UMBRAL_347).sort((a, b) => b.total - a.total);
   };
 
-  const enPeriodo = (r: any) => !trimestre || trimestreDe(r.fecha) === trimestre;
+  const enPeriodo = (r: any) =>
+    /^T[1-4]$/.test(periodo) ? trimestreDe(r.fecha) === Number(periodo[1])
+      : /^M\d{2}$/.test(periodo) ? r.fecha.slice(5, 7) === periodo.slice(1) : true;
   const em = emitidas.filter(enPeriodo);
   const re = recibidas.filter(enPeriodo);
 

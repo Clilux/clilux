@@ -4,6 +4,7 @@ import { calcular, normalizarNif, redondear } from './calculo.ts';
 import { Aviso, SERIES, configDe, emitir, estadoCobro } from './emision.ts';
 import { libros } from './libros.ts';
 import { facturaPDF } from './pdf.ts';
+import * as periodicas from './periodicas.ts';
 
 /**
  * Facturación de venta. Es el único sitio que escribe facturas: los borradores
@@ -196,8 +197,16 @@ export default async function (req: Request): Promise<Response> {
       libros: async () => {
         const ejercicio = Number(body.ejercicio);
         if (!(ejercicio > 2000 && ejercicio < 2100)) throw new Aviso('Ejercicio no válido');
-        return libros(sr, conEmpresa(), ejercicio, [1, 2, 3, 4].includes(Number(body.trimestre)) ? Number(body.trimestre) : 0);
+        return libros(sr, conEmpresa(), ejercicio, String(body.periodo || ''));
       },
+
+      // ── Facturas periódicas ─────────────────────────────────────
+      periodicas: () => periodicas.listar(sr, conEmpresa()),
+      periodica_guardar: () => periodicas.guardar(sr, body.id, body.record || {}, acceso.companyId, acceso.nombre),
+      periodica_activar: () => periodicas.activar(sr, body.id, body.activa === true, acceso.companyId),
+      periodica_eliminar: () => periodicas.eliminar(sr, body.id, acceso.companyId),
+      // El proceso diario (administrador, sin empresa) genera las de todas.
+      periodicas_generar: () => periodicas.generar(sr, empresaId || null),
     };
 
     async function generarPDF(f: any) {

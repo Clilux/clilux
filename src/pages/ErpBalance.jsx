@@ -5,10 +5,12 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Loader2, Scale, TrendingUp, Wallet, Clock, AlertTriangle, Receipt, ArrowUpRight, ArrowDownRight } from 'lucide-react';
 import ErpLayout from '@/components/erp/ErpLayout';
+import FiltroPeriodo from '@/components/erp/FiltroPeriodo';
 import { useErpData } from '@/hooks/useErpData';
+import { SIN_PERIODO, filtrarPeriodo, nombrePeriodo } from '@/lib/periodo';
 import { euros } from '@/lib/erp-config';
 import {
-  enPeriodo, gastoPorTipo, resumenCompras, resumenVentas,
+  gastoPorTipo, resumenCompras, resumenVentas,
   diasVencidaCompra, diasVencidaFactura, saldoCompra, saldoFactura,
 } from '@/lib/finanzas';
 
@@ -16,7 +18,6 @@ const PERIODOS = [
   { id: 1, label: '1 mes' },
   { id: 2, label: '2 meses' },
   { id: 3, label: '3 meses' },
-  { id: 0, label: 'Todo' },
 ];
 
 const fechaCorta = (f) => (f ? String(f).slice(0, 10).split('-').reverse().join('/') : '—');
@@ -37,12 +38,12 @@ function StatCard({ label, valor, icon: Icon, color, bg, nota }) {
 /** Balance de la empresa: facturado, cobrado y pendiente frente a compras y pagos. */
 export default function ErpBalance() {
   const { erp, isLoading } = useErpData();
-  const [meses, setMeses] = useState(3);
+  const [periodo, setPeriodo] = useState({ ...SIN_PERIODO, meses: 3 });
 
-  const facturas = useMemo(() => enPeriodo(erp.facturas || [], meses, 'fecha'), [erp.facturas, meses]);
-  const compras = useMemo(() => enPeriodo(erp.compras || [], meses, 'fecha'), [erp.compras, meses]);
-
-  const listaGastos = useMemo(() => enPeriodo(erp.gastos || [], meses, 'fecha'), [erp.gastos, meses]);
+  const facturas = useMemo(() => filtrarPeriodo(erp.facturas, periodo), [erp.facturas, periodo]);
+  const compras = useMemo(() => filtrarPeriodo(erp.compras, periodo), [erp.compras, periodo]);
+  const listaGastos = useMemo(() => filtrarPeriodo(erp.gastos, periodo), [erp.gastos, periodo]);
+  const todos = useMemo(() => [...erp.facturas, ...erp.compras, ...erp.gastos], [erp]);
 
   const ventas = resumenVentas(facturas);
   const materiales = resumenCompras(compras);
@@ -67,18 +68,21 @@ export default function ErpBalance() {
             <p className="text-xs md:text-base text-slate-400">Lo facturado y cobrado frente a las compras, los gastos y sus pagos</p>
           </div>
         </div>
-        <div className="flex items-center gap-1 bg-white rounded-xl p-1 shadow-sm">
-          {PERIODOS.map(p => (
-            <Button
-              key={p.id}
-              size="sm"
-              variant={meses === p.id ? 'default' : 'ghost'}
-              className={meses === p.id ? 'bg-indigo-600 hover:bg-indigo-700 text-white' : 'text-slate-600'}
-              onClick={() => setMeses(p.id)}
-            >
-              {p.label}
-            </Button>
-          ))}
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-1 bg-white rounded-xl p-1 shadow-sm">
+            {PERIODOS.map(p => (
+              <Button
+                key={p.id}
+                size="sm"
+                variant={periodo.meses === p.id ? 'default' : 'ghost'}
+                className={periodo.meses === p.id ? 'bg-indigo-600 hover:bg-indigo-700 text-white' : 'text-slate-600'}
+                onClick={() => setPeriodo({ ...SIN_PERIODO, meses: p.id })}
+              >
+                {p.label}
+              </Button>
+            ))}
+          </div>
+          <FiltroPeriodo value={periodo} onChange={setPeriodo} registros={todos} />
         </div>
       </div>
 
@@ -99,7 +103,7 @@ export default function ErpBalance() {
               </div>
               <div className="text-right text-xs md:text-sm text-slate-500">
                 <p>{ventas.count} factura{ventas.count !== 1 ? 's' : ''} · {materiales.count} de proveedor · {gastos.count} gasto{gastos.count !== 1 ? 's' : ''}</p>
-                <p className="text-slate-400">{meses ? `Últimos ${meses} mes${meses !== 1 ? 'es' : ''}` : 'Histórico completo'}</p>
+                <p className="text-slate-400">{nombrePeriodo(periodo)}</p>
               </div>
             </div>
           </Card>

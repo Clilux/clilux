@@ -2,22 +2,14 @@ import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Loader2 } from 'lucide-react';
 import LineasEditor from '@/components/erp/LineasEditor';
+import Campo from '@/components/facturas/Campo';
 import { fechaVencimiento, hoy } from '@/lib/finanzas';
 import { FORMAS_PAGO } from '@/lib/erp-config';
 import { REGIMENES } from '@/lib/facturas';
-
-const Campo = ({ id, label, ayuda, className = '', children }) => (
-  <div className={className}>
-    <Label htmlFor={id}>{label}</Label>
-    <div className="mt-1">{children}</div>
-    {ayuda && <p className="text-xs text-slate-500 mt-1">{ayuda}</p>}
-  </div>
-);
 
 /** Alta y edición del borrador de una factura (o de una rectificativa). */
 export default function FacturaForm({ registro, onClose, clients = [], articulos = [], familias = [], onSave }) {

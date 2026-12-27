@@ -9,12 +9,16 @@ export class Aviso extends Error {
 export const SERIES = { serie: 'FRA', serie_rectificativa: 'REC' };
 
 export async function configDe(sr: any, companyId: string) {
-  const guardada = (await sr.FacturacionConfig.filter({ company_id: companyId }, 'created_date', 1))[0];
-  return guardada || sr.FacturacionConfig.create({ company_id: companyId, ...SERIES, bloqueo_hasta: 0 });
+  // Siempre la más antigua: si dos procesos la crean a la vez, ambos acaban usando la misma.
+  const leer = async () => (await sr.FacturacionConfig.filter({ company_id: companyId }, 'created_date', 1))[0];
+  const guardada = await leer();
+  if (guardada) return guardada;
+  await sr.FacturacionConfig.create({ company_id: companyId, ...SERIES, bloqueo_hasta: 0 });
+  return leer();
 }
 
 /** Solo una emisión a la vez por empresa: así no se repiten ni saltan números. */
-async function enExclusiva(sr: any, configId: string, tarea: () => Promise<any>) {
+export async function enExclusiva(sr: any, configId: string, tarea: () => Promise<any>) {
   let hasta = 0;
   for (let i = 0; i < 20 && !hasta; i++) {
     const intento = Date.now() + 60000 + Math.floor(Math.random() * 1000);
