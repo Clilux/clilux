@@ -11,6 +11,7 @@ import FacturaDetalle from '@/components/facturas/FacturaDetalle';
 import FacturaForm from '@/components/facturas/FacturaForm';
 import RectificarModal from '@/components/facturas/RectificarModal';
 import EnviarFacturaModal from '@/components/facturas/EnviarFacturaModal';
+import FacturaeModal from '@/components/facturas/FacturaeModal';
 import AjustesFacturacionModal from '@/components/facturas/AjustesFacturacionModal';
 import RegistrarPagoModal from '@/components/erp/RegistrarPagoModal';
 import FiltroPeriodo from '@/components/erp/FiltroPeriodo';
@@ -173,6 +174,7 @@ export default function ErpFacturas() {
               onEdit={abrir('form')}
               onDelete={borrar}
               onPDF={() => hacer(f, () => descargarFacturaPDF(f.id))}
+              onFacturae={abrir('facturae')}
               onCobro={abrir('cobros')}
               onEnviar={abrir('enviar')}
               onRectificar={abrir('rectificar')}
@@ -188,6 +190,7 @@ export default function ErpFacturas() {
           onClose={cerrar}
           onEdit={abrir('form')}
           onCobro={abrir('cobros')}
+          onFacturae={abrir('facturae')}
           onPDF={(f) => hacer(f, () => descargarFacturaPDF(f.id))}
         />
       )}
@@ -204,6 +207,7 @@ export default function ErpFacturas() {
       )}
       {modal?.tipo === 'rectificar' && <RectificarModal factura={modal.factura} onClose={cerrar} onConfirm={rectificar} />}
       {modal?.tipo === 'enviar' && <EnviarFacturaModal factura={modal.factura} onClose={cerrar} onEnviar={enviar} />}
+      {modal?.tipo === 'facturae' && <FacturaeModal factura={modal.factura} onClose={cerrar} />}
       {modal?.tipo === 'ajustes' && <AjustesFacturacionModal companyId={companyId} onClose={cerrar} />}
       <RegistrarPagoModal
         open={modal?.tipo === 'cobros'}

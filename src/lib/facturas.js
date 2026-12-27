@@ -48,8 +48,18 @@ export async function facturacion(action, extra = {}) {
 
 export async function descargarFacturaPDF(id) {
   const { nombre, base64 } = await facturacion('pdf', { id });
-  const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
-  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+  descargar(Uint8Array.from(atob(base64), c => c.charCodeAt(0)), nombre, 'application/pdf');
+}
+
+/** Archivo Facturae sin firmar, para firmarlo y subirlo a FACe. */
+export async function descargarFacturae(id, datos) {
+  const { nombre, xml } = await facturacion('facturae', { id, datos });
+  descargar(xml, nombre, 'application/xml');
+  return nombre;
+}
+
+function descargar(contenido, nombre, type) {
+  const url = URL.createObjectURL(new Blob([contenido], { type }));
   const a = document.createElement('a');
   a.href = url;
   a.download = nombre;

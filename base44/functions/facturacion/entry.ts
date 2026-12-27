@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { accesoErp } from '../../shared/erp-acceso.ts';
-import { calcular, normalizarNif, redondear } from './calculo.ts';
+import { calcular, ibanValido, normalizarNif, redondear } from './calculo.ts';
+import { datosFacturae, generarFacturae } from './facturae.ts';
 import { Aviso, SERIES, configDe, emitir, estadoCobro } from './emision.ts';
 import { libros } from './libros.ts';
 import { facturaPDF } from './pdf.ts';
@@ -173,6 +174,10 @@ export default async function (req: Request): Promise<Response> {
         return sr.Factura.update(f.id, { enviada_en: new Date().toISOString(), enviada_a: to });
       },
 
+      // ── Factura digital (Facturae, para FACe) ───────────────────
+      facturae_datos: async () => datosFacturae(sr, await emitida()),
+      facturae: async () => generarFacturae(sr, await emitida(), body.datos || {}, acceso.nombre),
+
       // ── Ajustes ─────────────────────────────────────────────────
       config: async () => configDe(sr, conEmpresa()),
 
@@ -234,13 +239,4 @@ export default async function (req: Request): Promise<Response> {
     if (e instanceof Aviso) return Response.json({ error: e.message }, { status: e.status });
     return Response.json({ error: e?.message || 'Error inesperado' }, { status: 500 });
   }
-}
-
-/** Dígitos de control del IBAN (módulo 97). */
-function ibanValido(iban: string) {
-  if (!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(iban)) return false;
-  const cifras = (iban.slice(4) + iban.slice(0, 4)).replace(/[A-Z]/g, (l) => String(l.charCodeAt(0) - 55));
-  let resto = 0;
-  for (const c of cifras) resto = (resto * 10 + Number(c)) % 97;
-  return resto === 1;
 }

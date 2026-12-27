@@ -1,0 +1,89 @@
+{
+  "name": "FacturaElectronica",
+  "type": "object",
+  "properties": {
+    "factura_id": {
+      "type": "string",
+      "description": "Factura de la que se gener\u00f3 el archivo Facturae"
+    },
+    "client_id": {
+      "type": "string",
+      "description": "Cliente: sus c\u00f3digos se proponen en la siguiente factura"
+    },
+    "company_id": {
+      "type": "string"
+    },
+    "datos": {
+      "type": "object",
+      "description": "Datos indicados al generar el archivo",
+      "properties": {
+        "oficina_contable": {
+          "type": "string",
+          "description": "C\u00f3digo DIR3 de la oficina contable"
+        },
+        "organo_gestor": {
+          "type": "string",
+          "description": "C\u00f3digo DIR3 del \u00f3rgano gestor"
+        },
+        "unidad_tramitadora": {
+          "type": "string",
+          "description": "C\u00f3digo DIR3 de la unidad tramitadora"
+        },
+        "organo_proponente": {
+          "type": "string",
+          "description": "C\u00f3digo DIR3 del \u00f3rgano proponente (opcional)"
+        },
+        "expediente": {
+          "type": "string"
+        },
+        "contrato": {
+          "type": "string"
+        },
+        "pedido": {
+          "type": "string"
+        },
+        "iban": {
+          "type": "string",
+          "description": "Cuenta de cobro, si la factura no la llevaba"
+        },
+        "emisor": {
+          "type": "object",
+          "description": "Direcci\u00f3n que faltaba en los datos de la empresa"
+        },
+        "cliente": {
+          "type": "object",
+          "description": "Direcci\u00f3n que faltaba en los datos del cliente"
+        }
+      }
+    },
+    "generada_por": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "factura_id",
+    "company_id"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

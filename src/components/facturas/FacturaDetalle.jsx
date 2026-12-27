@@ -1,13 +1,13 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { Banknote, FileDown, Pencil } from 'lucide-react';
+import { Banknote, FileCode2, FileDown, Pencil } from 'lucide-react';
 import FichaDocumento, { fechaCorta } from '@/components/erp/FichaDocumento';
 import { ESTADOS_COBRO, estadoCobroFactura, saldoFactura } from '@/lib/finanzas';
 import { euros } from '@/lib/erp-config';
 import { REGIMENES, calcFactura } from '@/lib/facturas';
 
 /** Interior de una factura de venta. */
-export default function FacturaDetalle({ factura: f, onClose, onEdit, onPDF, onCobro }) {
+export default function FacturaDetalle({ factura: f, onClose, onEdit, onPDF, onFacturae, onCobro }) {
   const borrador = f.status === 'borrador';
   const rectificativa = f.tipo === 'rectificativa';
   const regimen = f.regimen || 'general';
@@ -49,6 +49,7 @@ export default function FacturaDetalle({ factura: f, onClose, onEdit, onPDF, onC
     >
       {borrador && <Button variant="outline" onClick={() => onEdit(f)}><Pencil />Editar</Button>}
       {!borrador && !rectificativa && <Button variant="outline" onClick={() => onCobro(f)}><Banknote />Cobros</Button>}
+      {!borrador && <Button variant="outline" onClick={() => onFacturae(f)}><FileCode2 />Factura digital</Button>}
       <Button onClick={() => onPDF(f)} className="bg-indigo-600 hover:bg-indigo-700 text-white"><FileDown />Descargar PDF</Button>
     </FichaDocumento>
   );

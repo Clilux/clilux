@@ -5,14 +5,14 @@ import { Button } from '@/components/ui/button';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Banknote, CalendarClock, Eye, FileCheck2, FileDown, FileMinus2, Loader2, MoreVertical, Pencil, Send, Trash2 } from 'lucide-react';
+import { Banknote, CalendarClock, Eye, FileCheck2, FileCode2, FileDown, FileMinus2, Loader2, MoreVertical, Pencil, Send, Trash2 } from 'lucide-react';
 import { ESTADOS_COBRO, aDevolver, diasVencidaFactura, estadoCobroFactura, pagadoDe, saldoFactura } from '@/lib/finanzas';
 import { euros } from '@/lib/erp-config';
 
 const fecha = (f) => (f ? String(f).slice(0, 10).split('-').reverse().join('/') : '—');
 
 /** Factura de venta. Los borradores se editan; las emitidas solo se cobran, envían o rectifican. */
-export default function FacturaCard({ factura: f, ocupada, onVer, onEmitir, onEdit, onDelete, onPDF, onCobro, onEnviar, onRectificar, onSituacion }) {
+export default function FacturaCard({ factura: f, ocupada, onVer, onEmitir, onEdit, onDelete, onPDF, onFacturae, onCobro, onEnviar, onRectificar, onSituacion }) {
   const estado = estadoCobroFactura(f);
   const conf = ESTADOS_COBRO[estado];
   const borrador = estado === 'borrador';
@@ -61,6 +61,7 @@ export default function FacturaCard({ factura: f, ocupada, onVer, onEmitir, onEd
         <Button size="sm" variant="outline" disabled={ocupada} onClick={() => onPDF(f)}>
           {ocupada && !borrador ? <Loader2 className="animate-spin" /> : <FileDown />}PDF
         </Button>
+        {!borrador && <Button size="sm" variant="outline" disabled={ocupada} onClick={() => onFacturae(f)}><FileCode2 />Factura digital</Button>}
         {borrador ? (
           <Button size="sm" variant="ghost" aria-label="Eliminar borrador" title="Eliminar borrador" disabled={ocupada} className="ml-auto text-slate-500 hover:text-red-600" onClick={() => onDelete(f)}>
             <Trash2 />

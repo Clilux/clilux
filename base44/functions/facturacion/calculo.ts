@@ -41,6 +41,15 @@ export function calcular(lineasEntrada: any[], regimen: string, ivaDefecto = 21)
 
 export const normalizarNif = (v: any) => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
+/** Dígitos de control del IBAN (módulo 97). */
+export function ibanValido(iban: string) {
+  if (!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(iban)) return false;
+  const cifras = (iban.slice(4) + iban.slice(0, 4)).replace(/[A-Z]/g, (l) => String(l.charCodeAt(0) - 55));
+  let resto = 0;
+  for (const c of cifras) resto = (resto * 10 + Number(c)) % 97;
+  return resto === 1;
+}
+
 /** Huella SHA-256 de un registro de alta, con el formato publicado por la AEAT. */
 export async function calcularHuella(r: {
   nif: string; numero: string; fecha: string; tipo: string; cuota: number; total: number; anterior: string; momento: string;
