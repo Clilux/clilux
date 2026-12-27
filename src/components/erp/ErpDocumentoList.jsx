@@ -18,7 +18,9 @@ import ImportarCorreoModal from '@/components/erp/ImportarCorreoModal';
 import ImportarFacturaCompraModal from '@/components/erp/ImportarFacturaCompraModal';
 import RegistrarPagoModal from '@/components/erp/RegistrarPagoModal';
 import { diasVencidaCompra, pagadoDe, saldoCompra } from '@/lib/finanzas';
-import { CONVERSIONES, TIPOS_DOC } from '@/lib/documentos-erp';
+import PasarAMenu from '@/components/erp/PasarAMenu';
+import PasarAObraModal from '@/components/erp/PasarAObraModal';
+import { CONVERSIONES, TIPOS_DOC, pasadoA } from '@/lib/documentos-erp';
 import { useErpData } from '@/hooks/useErpData';
 import FiltroPeriodo from '@/components/erp/FiltroPeriodo';
 import { SIN_PERIODO, filtrarPeriodo } from '@/lib/periodo';
@@ -33,7 +35,7 @@ const fecha = (f) => {
 export default function ErpDocumentoList({ tipo }) {
   const cfg = DOCS[tipo];
   const { erp, clients, empresa, isLoading, saveDocumento, deleteDocumento, refresh, effectiveEmail, effectiveName, myTechRecord, isSessionTech } = useErpData();
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => new URLSearchParams(window.location.search).get('q') || '');
   const [filtro, setFiltro] = useState('all');
   const [periodo, setPeriodo] = useState(SIN_PERIODO);
   const [importandoFactura, setImportandoFactura] = useState(false);
@@ -42,7 +44,9 @@ export default function ErpDocumentoList({ tipo }) {
   const [editando, setEditando] = useState(null);
   const [viendo, setViendo] = useState(null);
   const [pedidoDesde, setPedidoDesde] = useState(null);
+  const [obraDesde, setObraDesde] = useState(null);
   const [convirtiendo, setConvirtiendo] = useState(null);
+  const [destinosPosibles, setDestinosPosibles] = useState(null); // null = los del tipo de documento
   const [enviandoDoc, setEnviandoDoc] = useState(null);
   const [importando, setImportando] = useState(false);
 
@@ -86,6 +90,25 @@ export default function ErpDocumentoList({ tipo }) {
   const abrirEditar = (d) => { setEditando(d); setShowForm(true); };
 
   const clienteDe = (d) => clients.find(c => c.id === d.client_id) || null;
+
+  const pasarA = (p, destino) => {
+    setViendo(null);
+    if (destino === 'pedido') setPedidoDesde(p);
+    else if (destino === 'obra') setObraDesde(p);
+    else { setDestinosPosibles([destino]); setConvirtiendo(p); }
+  };
+
+  // Deja anotado en el presupuesto lo que se ha generado desde él.
+  const marcarPasado = async (p, destino, creado) => {
+    try {
+      await saveDocumento('presupuesto', {
+        status: 'convertido',
+        destinos: [...(p.destinos || []), { tipo: destino, id: creado?.id || '', numero: creado?.numero || creado?.nombre || '' }],
+      }, p.id);
+    } catch {
+      toast.error('Se ha creado, pero no se pudo actualizar el estado del presupuesto');
+    }
+  };
 
   // Los pagos mandan: el estado de la compra se ajusta al importe pagado.
   const guardarPago = async (pagos) => {
@@ -245,11 +268,13 @@ export default function ErpDocumentoList({ tipo }) {
                   </div>
                   <div className="md:w-44 md:shrink-0" onClick={e => e.stopPropagation()}>
                     <Select value={estadoDe(d)} onValueChange={v => cambiarEstado(d, v)}>
-                      <SelectTrigger className={`h-8 md:h-9 text-xs md:text-sm rounded-full border-0 shadow-none ${conf.color}`}>
+                      <SelectTrigger title={estadoDe(d) === 'convertido' ? pasadoA(d) : undefined} className={`h-8 md:h-9 text-xs md:text-sm rounded-full border-0 shadow-none ${conf.color}`}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {Object.entries(estados).map(([k, v]) => <SelectItem key={k} value={k}>{v.label}</SelectItem>)}
+                        {Object.entries(estados).filter(([k]) => k !== 'convertido' || estadoDe(d) === k).map(([k, v]) => (
+                          <SelectItem key={k} value={k}>{k === 'convertido' ? pasadoA(d) : v.label}</SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </div>
@@ -268,6 +293,11 @@ export default function ErpDocumentoList({ tipo }) {
                         >
                           <Send className="h-4 w-4" />
                         </Button>
+                        <PasarAMenu presupuesto={d} onElegir={(destino) => pasarA(d, destino)}>
+                          <Button size="sm" variant="ghost" className="h-8 w-8 p-0 text-slate-400 hover:text-indigo-700 hover:bg-indigo-50" title="Pasar a pedido, obra, albarán o factura" aria-label="Pasar a">
+                            <ArrowRightLeft className="h-4 w-4" />
+                          </Button>
+                        </PasarAMenu>
                       </>
                     )}
                     {esCompra && (
@@ -281,15 +311,17 @@ export default function ErpDocumentoList({ tipo }) {
                         <Banknote className="h-4 w-4" />
                       </Button>
                     )}
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-8 w-8 p-0 text-slate-400 hover:text-indigo-700 hover:bg-indigo-50"
-                      title={`Convertir en ${(CONVERSIONES[tipo] || []).map(t => TIPOS_DOC[t].label.toLowerCase()).join(' o ')}`}
-                      onClick={() => setConvirtiendo(d)}
-                    >
-                      <ArrowRightLeft className="h-4 w-4" />
-                    </Button>
+                    {!esPresupuesto && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-8 w-8 p-0 text-slate-400 hover:text-indigo-700 hover:bg-indigo-50"
+                        title={`Convertir en ${(CONVERSIONES[tipo] || []).map(t => TIPOS_DOC[t].label.toLowerCase()).join(' o ')}`}
+                        onClick={() => setConvirtiendo(d)}
+                      >
+                        <ArrowRightLeft className="h-4 w-4" />
+                      </Button>
+                    )}
                     <Button size="sm" variant="ghost" className="h-8 w-8 p-0 text-slate-400 hover:text-indigo-700 hover:bg-indigo-50" title="Editar" onClick={() => abrirEditar(d)}>
                       <Pencil className="h-4 w-4" />
                     </Button>
@@ -340,7 +372,18 @@ export default function ErpDocumentoList({ tipo }) {
           sessionTechEmail={effectiveEmail}
           onEdit={abrirEditar}
           onSent={refresh}
-          onGenerarPedido={(p) => { setViendo(null); setPedidoDesde(p); }}
+          onPasarA={pasarA}
+        />
+      )}
+
+      {obraDesde && (
+        <PasarAObraModal
+          presupuesto={obraDesde}
+          client={clienteDe(obraDesde)}
+          companyId={companyId}
+          tecnico={myTechRecord}
+          onClose={() => setObraDesde(null)}
+          onCreada={(obra) => marcarPasado(obraDesde, 'obra', obra)}
         />
       )}
 
@@ -374,7 +417,10 @@ export default function ErpDocumentoList({ tipo }) {
         proveedores={erp.proveedores}
         articulos={erp.articulos}
         pedidos={erp.pedidos}
-        onCreated={async (record) => { await saveDocumento('pedido', record); refresh(); }}
+        onCreated={async (record) => {
+          const pedido = await saveDocumento('pedido', { ...record, company_id: pedidoDesde.company_id || clienteDe(pedidoDesde)?.company_id || companyId });
+          await marcarPasado(pedidoDesde, 'pedido', pedido);
+        }}
       />
 
       <ConvertirDocumentoModal
@@ -382,7 +428,8 @@ export default function ErpDocumentoList({ tipo }) {
         onClose={() => setConvirtiendo(null)}
         origenTipo={tipo}
         origen={convirtiendo}
-        onConvertido={refresh}
+        solo={destinosPosibles}
+        onConvertido={(destino, creado) => (esPresupuesto ? marcarPasado(convirtiendo, destino, creado) : refresh())}
       />
 
       {esCompra && (

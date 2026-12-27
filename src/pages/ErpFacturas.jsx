@@ -7,6 +7,7 @@ import { Plus, Search, Loader2, Receipt, AlertTriangle, TrendingUp, Wallet, Cloc
 import { toast } from 'sonner';
 import ErpLayout from '@/components/erp/ErpLayout';
 import FacturaCard from '@/components/facturas/FacturaCard';
+import FacturaDetalle from '@/components/facturas/FacturaDetalle';
 import FacturaForm from '@/components/facturas/FacturaForm';
 import RectificarModal from '@/components/facturas/RectificarModal';
 import EnviarFacturaModal from '@/components/facturas/EnviarFacturaModal';
@@ -167,6 +168,7 @@ export default function ErpFacturas() {
               key={f.id}
               factura={f}
               ocupada={ocupada === f.id}
+              onVer={abrir('ver')}
               onEmitir={emitir}
               onEdit={abrir('form')}
               onDelete={borrar}
@@ -180,6 +182,15 @@ export default function ErpFacturas() {
         </div>
       )}
 
+      {modal?.tipo === 'ver' && (
+        <FacturaDetalle
+          factura={modal.factura}
+          onClose={cerrar}
+          onEdit={abrir('form')}
+          onCobro={abrir('cobros')}
+          onPDF={(f) => hacer(f, () => descargarFacturaPDF(f.id))}
+        />
+      )}
       {modal?.tipo === 'form' && (
         <FacturaForm
           key={modal.factura?.id || 'nueva'}

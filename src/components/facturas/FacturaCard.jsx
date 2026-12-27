@@ -5,14 +5,14 @@ import { Button } from '@/components/ui/button';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Banknote, CalendarClock, FileCheck2, FileDown, FileMinus2, Loader2, MoreVertical, Pencil, Send, Trash2 } from 'lucide-react';
+import { Banknote, CalendarClock, Eye, FileCheck2, FileDown, FileMinus2, Loader2, MoreVertical, Pencil, Send, Trash2 } from 'lucide-react';
 import { ESTADOS_COBRO, aDevolver, diasVencidaFactura, estadoCobroFactura, pagadoDe, saldoFactura } from '@/lib/finanzas';
 import { euros } from '@/lib/erp-config';
 
 const fecha = (f) => (f ? String(f).slice(0, 10).split('-').reverse().join('/') : '—');
 
 /** Factura de venta. Los borradores se editan; las emitidas solo se cobran, envían o rectifican. */
-export default function FacturaCard({ factura: f, ocupada, onEmitir, onEdit, onDelete, onPDF, onCobro, onEnviar, onRectificar, onSituacion }) {
+export default function FacturaCard({ factura: f, ocupada, onVer, onEmitir, onEdit, onDelete, onPDF, onCobro, onEnviar, onRectificar, onSituacion }) {
   const estado = estadoCobroFactura(f);
   const conf = ESTADOS_COBRO[estado];
   const borrador = estado === 'borrador';
@@ -29,7 +29,7 @@ export default function FacturaCard({ factura: f, ocupada, onEmitir, onEdit, onD
     : `Vence el ${fecha(f.fecha_cobro)}`;
 
   return (
-    <Card className={`p-4 border-0 shadow-sm ${vencida ? 'ring-1 ring-red-300' : ''}`}>
+    <Card onClick={() => onVer(f)} className={`p-4 border-0 shadow-sm cursor-pointer hover:shadow-md transition-shadow ${vencida ? 'ring-1 ring-red-300' : ''}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm text-slate-500">
@@ -49,7 +49,8 @@ export default function FacturaCard({ factura: f, ocupada, onEmitir, onEdit, onD
         </div>
       </div>
 
-      <div className="flex items-center gap-2 mt-3 flex-wrap">
+      <div className="flex items-center gap-2 mt-3 flex-wrap" onClick={e => e.stopPropagation()}>
+        <Button size="sm" variant="outline" onClick={() => onVer(f)}><Eye />Ver</Button>
         {borrador && (
           <Button size="sm" disabled={ocupada} onClick={() => onEmitir(f)} className="bg-indigo-600 hover:bg-indigo-700 text-white">
             {ocupada ? <Loader2 className="animate-spin" /> : <FileCheck2 />}Emitir

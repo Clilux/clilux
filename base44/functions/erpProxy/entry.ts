@@ -17,6 +17,7 @@ const TIPOS: Record<string, string> = {
   proveedor: 'Proveedor',
   articulo: 'CatalogoProducto',
   familia: 'FamiliaProducto',
+  banco: 'SaldoBanco',
 };
 
 Deno.serve(async (req) => {
@@ -43,7 +44,7 @@ Deno.serve(async (req) => {
 
     // ── Carga completa del módulo ─────────────────────────────────
     if (entity === 'erp_list') {
-      const [proveedores, pedidos, compras, presupuestos, articulos, familias, clientIds, albaranes, facturas, gastos] = await Promise.all([
+      const [proveedores, pedidos, compras, presupuestos, articulos, familias, clientIds, albaranes, facturas, gastos, bancos] = await Promise.all([
         sr.Proveedor.filter({ company_id: companyId }),
         sr.Pedido.filter({ company_id: companyId }),
         sr.Compra.filter({ company_id: companyId }),
@@ -54,6 +55,7 @@ Deno.serve(async (req) => {
         sr.AlbaranTrabajo.filter({ company_id: companyId }),
         sr.Factura.list('-fecha', 2000),
         sr.Gasto.filter({ company_id: companyId }, '-fecha', 2000),
+        sr.SaldoBanco.filter({ company_id: companyId }),
       ]);
       return Response.json({
         data: {
@@ -61,6 +63,7 @@ Deno.serve(async (req) => {
           pedidos,
           compras,
           gastos,
+          bancos,
           albaranes,
           presupuestos: presupuestos.filter((p: any) => clientIds.has(p.client_id)),
           facturas: facturas.filter((f: any) => clientIds.has(f.client_id) || f.company_id === companyId),

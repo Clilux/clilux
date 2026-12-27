@@ -7,6 +7,7 @@ import { Plus, Loader2, ClipboardCheck, FileText } from 'lucide-react';
 import { toast } from 'sonner';
 import ErpLayout from '@/components/erp/ErpLayout';
 import AlbaranTrabajoCard from '@/components/trabajo/AlbaranTrabajoCard';
+import AlbaranTrabajoDetalle from '@/components/trabajo/AlbaranTrabajoDetalle';
 import AlbaranTrabajoForm from '@/components/trabajo/AlbaranTrabajoForm';
 import ConvertirParteModal from '@/components/trabajo/ConvertirParteModal';
 import ConvertirDocumentoModal from '@/components/erp/ConvertirDocumentoModal';
@@ -26,6 +27,7 @@ export default function ErpPartes() {
 
   const [view, setView] = useState('list');
   const [editing, setEditing] = useState(null);
+  const [viendo, setViendo] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [convirtiendo, setConvirtiendo] = useState(null);
   const [facturando, setFacturando] = useState(null);
@@ -151,6 +153,7 @@ export default function ErpPartes() {
               key={p.id}
               albaran={p}
               hideRates={hideRates}
+              onVer={setViendo}
               onEdit={(parte) => { setEditing(parte); setView('form'); }}
               onDelete={(parte) => setDeleteTarget(parte)}
               onConvertir={(parte) => setConvirtiendo(parte)}
@@ -158,6 +161,15 @@ export default function ErpPartes() {
             />
           ))}
         </div>
+      )}
+
+      {viendo && (
+        <AlbaranTrabajoDetalle
+          albaran={viendo}
+          hideRates={hideRates}
+          onClose={() => setViendo(null)}
+          onEdit={(parte) => { setViendo(null); setEditing(parte); setView('form'); }}
+        />
       )}
 
       <DeleteConfirmDialog

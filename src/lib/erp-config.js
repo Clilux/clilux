@@ -6,6 +6,8 @@ export const ESTADOS = {
     enviado: { label: 'Enviado', color: 'bg-blue-100 text-blue-700' },
     aceptado: { label: 'Aceptado', color: 'bg-emerald-100 text-emerald-700' },
     rechazado: { label: 'Rechazado', color: 'bg-red-100 text-red-700' },
+    // Se pone solo al generar un pedido, una obra, un albarán o una factura.
+    convertido: { label: 'Pasado a…', color: 'bg-violet-100 text-violet-700' },
   },
   pedido: {
     borrador: { label: 'Borrador', color: 'bg-slate-100 text-slate-600' },
@@ -75,6 +77,7 @@ export const ENTIDADES = {
   proveedor: 'Proveedor',
   articulo: 'CatalogoProducto',
   familia: 'FamiliaProducto',
+  banco: 'SaldoBanco',
 };
 
 export const UNIDADES = ['ud', 'm', 'm2', 'm3', 'kg', 'l', 'h', 'pa', 'global'];

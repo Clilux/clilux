@@ -47,6 +47,7 @@ import ErpProveedores from './pages/ErpProveedores';
 import ErpArticulos from './pages/ErpArticulos';
 import ErpFacturas from './pages/ErpFacturas';
 import ErpBalance from './pages/ErpBalance';
+import ErpBanco from './pages/ErpBanco';
 import ErpImpuestos from './pages/ErpImpuestos';
 import ErpPeriodicas from './pages/ErpPeriodicas';
 import AutomatizacionHome from './pages/AutomatizacionHome';
@@ -161,6 +162,7 @@ const AuthenticatedApp = () => {
       <Route path="/ErpFacturas" element={<LayoutWrapper currentPageName="ErpFacturas"><ErpFacturas /></LayoutWrapper>} />
       <Route path="/ErpBalance" element={<LayoutWrapper currentPageName="ErpBalance"><ErpBalance /></LayoutWrapper>} />
       <Route path="/ErpPeriodicas" element={<LayoutWrapper currentPageName="ErpPeriodicas"><ErpPeriodicas /></LayoutWrapper>} />
+      <Route path="/ErpBanco" element={<LayoutWrapper currentPageName="ErpBanco"><ErpBanco /></LayoutWrapper>} />
       <Route path="/ErpImpuestos" element={<LayoutWrapper currentPageName="ErpImpuestos"><ErpImpuestos /></LayoutWrapper>} />
       {/* ── Bloque Automatización ── */}
       <Route path="/Automatizacion" element={<LayoutWrapper currentPageName="Automatizacion"><AutomatizacionHome /></LayoutWrapper>} />

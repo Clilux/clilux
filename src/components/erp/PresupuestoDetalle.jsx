@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Download, Send, FileCode2, FileSpreadsheet, Pencil, ShoppingCart } from 'lucide-react';
+import { Download, Send, FileCode2, FileSpreadsheet, Pencil, ArrowRightLeft } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { descargarPresupuestoPDF } from '@/lib/presupuesto-pdf';
 import { descargarBC3, presupuestoToBC3 } from '@/lib/bc3';
@@ -9,6 +10,15 @@ import { descargarPresupuestoExcel } from '@/lib/presupuesto-excel';
 import EnviarPresupuestoModal from '@/components/erp/EnviarPresupuestoModal';
 import { aplanarArbol, arbolDe, cantidadPartida, esCapitulo, importeNodo, margenArbol, margenPartida, medicionTotal } from '@/lib/presto-arbol';
 import { euros } from '@/lib/erp-config';
+import { DESTINOS_PRESUPUESTO } from '@/lib/documentos-erp';
+import PasarAMenu from '@/components/erp/PasarAMenu';
+
+const rutaDestino = ({ tipo, id, numero }) => ({
+  obra: `/ObraDetail?id=${id}`,
+  pedido: `/ErpPedidos?q=${encodeURIComponent(numero || '')}`,
+  albaran: '/ErpAlbaranes',
+  factura: '/ErpFacturas',
+}[tipo] || '/Erp');
 
 const fecha = (f) => {
   if (!f) return '—';
@@ -19,7 +29,7 @@ const dimensiones = (m) =>
   [m.unidades, m.longitud, m.ancho, m.alto].map(v => (v === '' || v === undefined ? 1 : v)).join(' × ');
 
 /** Visualización de un presupuesto con acciones de descarga, envío y exportación a Presto. */
-export default function PresupuestoDetalle({ open, onClose, presupuesto, client, empresa, sessionTechEmail, onEdit, onSent, onGenerarPedido }) {
+export default function PresupuestoDetalle({ open, onClose, presupuesto, client, empresa, sessionTechEmail, onEdit, onSent, onPasarA }) {
   const [enviarOpen, setEnviarOpen] = useState(false);
   const p = presupuesto || {};
   const arbol = arbolDe(p);
@@ -85,6 +95,18 @@ export default function PresupuestoDetalle({ open, onClose, presupuesto, client,
               <div className="md:col-span-2">
                 <p className="text-xs text-slate-500">Último envío</p>
                 <p className="font-medium text-slate-800">{p.enviado_a} · {fecha(p.fecha_envio)}</p>
+              </div>
+            )}
+            {p.destinos?.length > 0 && (
+              <div className="md:col-span-3">
+                <p className="text-xs text-slate-500">Pasado a</p>
+                <div className="flex flex-wrap gap-x-4 gap-y-1">
+                  {p.destinos.map((d, i) => (
+                    <Link key={i} to={rutaDestino(d)} className="font-medium text-indigo-700 hover:underline">
+                      {DESTINOS_PRESUPUESTO[d.tipo]} {d.numero}
+                    </Link>
+                  ))}
+                </div>
               </div>
             )}
           </div>
@@ -163,11 +185,11 @@ export default function PresupuestoDetalle({ open, onClose, presupuesto, client,
             <Button variant="outline" className="gap-2" onClick={descargarPDF}>
               <Download className="h-4 w-4" />Descargar PDF
             </Button>
-            {onGenerarPedido && (
-              <Button variant="outline" className="gap-2" onClick={() => onGenerarPedido(p)}>
-                <ShoppingCart className="h-4 w-4" />Generar pedido
+            <PasarAMenu presupuesto={p} onElegir={(tipo) => onPasarA(p, tipo)}>
+              <Button variant="outline" className="gap-2">
+                <ArrowRightLeft className="h-4 w-4" />Pasar a…
               </Button>
-            )}
+            </PasarAMenu>
             <Button variant="outline" className="gap-2" onClick={() => { onClose(); onEdit?.(p); }}>
               <Pencil className="h-4 w-4" />Editar
             </Button>

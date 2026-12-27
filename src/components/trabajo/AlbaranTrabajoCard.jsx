@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { FileText, Pencil, Download, Send, CheckCircle, HardHat, ArrowRightLeft, UserRound, Receipt } from 'lucide-react';
+import { Eye, FileText, Pencil, Download, Send, CheckCircle, HardHat, ArrowRightLeft, UserRound, Receipt } from 'lucide-react';
 import { format, parseISO, isValid } from 'date-fns';
 import { es } from 'date-fns/locale';
 
@@ -14,7 +14,7 @@ const ESTADO = {
   convertido: { label: 'Convertido', color: 'bg-emerald-100 text-emerald-700' },
 };
 
-export default function AlbaranTrabajoCard({ albaran, onEdit, onDelete, hideRates, onConvertir, onFacturar }) {
+export default function AlbaranTrabajoCard({ albaran, onEdit, onDelete, hideRates, onConvertir, onFacturar, onVer }) {
   const navigate = useNavigate();
   const esParte = albaran.tipo_documento === 'parte';
   const convertido = esParte && (!!albaran.albaran_id || albaran.estado === 'convertido');
@@ -24,7 +24,7 @@ export default function AlbaranTrabajoCard({ albaran, onEdit, onDelete, hideRate
     : albaran.fecha || '—';
 
   return (
-    <Card className="p-4 bg-white border-0 shadow-sm">
+    <Card onClick={onVer && (() => onVer(albaran))} className={`p-4 bg-white border-0 shadow-sm ${onVer ? 'cursor-pointer hover:shadow-md transition-shadow' : ''}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1 flex-wrap">
@@ -46,7 +46,7 @@ export default function AlbaranTrabajoCard({ albaran, onEdit, onDelete, hideRate
           )}
           {albaran.obra_nombre && (
             <button
-              onClick={() => navigate(`/ObraDetail?id=${albaran.obra_id}`)}
+              onClick={(e) => { e.stopPropagation(); navigate(`/ObraDetail?id=${albaran.obra_id}`); }}
               className="mt-1 inline-flex items-center gap-1 text-xs text-orange-600 hover:underline"
             >
               <HardHat className="h-3 w-3" />{albaran.obra_nombre}
@@ -54,7 +54,12 @@ export default function AlbaranTrabajoCard({ albaran, onEdit, onDelete, hideRate
           )}
           {!hideRates && <p className="text-sm font-bold text-slate-800 mt-1">{(albaran.total || 0).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}</p>}
         </div>
-        <div className="flex flex-col gap-1 shrink-0">
+        <div className="flex flex-col gap-1 shrink-0" onClick={e => e.stopPropagation()}>
+          {onVer && (
+            <Button size="sm" variant="ghost" className="h-8 text-xs text-slate-600 gap-1" onClick={() => onVer(albaran)}>
+              <Eye className="h-3.5 w-3.5" />Ver
+            </Button>
+          )}
           {onConvertir && !convertido && (
             <Button size="sm" variant="ghost" className="h-8 text-xs text-indigo-600 gap-1" onClick={() => onConvertir(albaran)}>
               <ArrowRightLeft className="h-3.5 w-3.5" />{esParte ? 'A albarán' : 'Convertir'}

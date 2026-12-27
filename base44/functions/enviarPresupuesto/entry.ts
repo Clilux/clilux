@@ -95,7 +95,7 @@ export default async function (req) {
     });
 
     const actualizado = await sr.Presupuesto.update(presupuesto_id, {
-      status: 'enviado',
+      status: presupuesto.status === 'convertido' ? 'convertido' : 'enviado',
       fecha_envio: new Date().toISOString(),
       enviado_a: destinatario,
     });

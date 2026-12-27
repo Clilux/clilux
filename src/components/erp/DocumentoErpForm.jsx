@@ -184,7 +184,7 @@ export default function DocumentoErpForm({ tipo, open, onClose, registro, numero
               <Select value={form.estado} onValueChange={v => setForm(p => ({ ...p, estado: v }))}>
                 <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {Object.entries(ESTADOS[tipo]).map(([k, v]) => <SelectItem key={k} value={k}>{v.label}</SelectItem>)}
+                  {Object.entries(ESTADOS[tipo]).filter(([k]) => k !== 'convertido' || form.estado === k).map(([k, v]) => <SelectItem key={k} value={k}>{v.label}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>

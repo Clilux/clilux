@@ -4,7 +4,7 @@ import { getSessionToken } from '@/lib/passwordHash';
 import { ENTIDADES } from '@/lib/erp-config';
 import { facturacion } from '@/lib/facturas';
 
-const VACIO = { proveedores: [], pedidos: [], compras: [], presupuestos: [], articulos: [], familias: [], albaranes: [], facturas: [], gastos: [] };
+const VACIO = { proveedores: [], pedidos: [], compras: [], presupuestos: [], articulos: [], familias: [], albaranes: [], facturas: [], gastos: [], bancos: [] };
 
 // La empresa de demostración solo se ve con su propio usuario: el administrador
 // general trabaja con datos reales y no debe mezclarlos con los ficticios.
@@ -46,7 +46,7 @@ export function useErpData() {
         if (res.data?.error) throw new Error(res.data.error);
         return { ...VACIO, ...(res.data?.data || {}) };
       }
-      const [proveedores, pedidos, compras, presupuestos, articulos, familias, albaranes, facturas, gastos] = await Promise.all([
+      const [proveedores, pedidos, compras, presupuestos, articulos, familias, albaranes, facturas, gastos, bancos] = await Promise.all([
         base44.entities.Proveedor.list('-created_date'),
         base44.entities.Pedido.list('-created_date'),
         base44.entities.Compra.list('-created_date'),
@@ -56,8 +56,9 @@ export function useErpData() {
         base44.entities.AlbaranTrabajo.list('-fecha'),
         base44.entities.Factura.list('-fecha', 2000),
         base44.entities.Gasto.list('-fecha', 2000),
+        base44.entities.SaldoBanco.list(),
       ]);
-      const todo = { proveedores, pedidos, compras, presupuestos, articulos, familias, albaranes, facturas, gastos };
+      const todo = { proveedores, pedidos, compras, presupuestos, articulos, familias, albaranes, facturas, gastos, bancos };
       return Object.fromEntries(Object.entries(todo).map(([k, lista]) => [k, lista.filter(noEsDemo)]));
     },
   });

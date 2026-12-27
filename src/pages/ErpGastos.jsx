@@ -7,6 +7,7 @@ import { Loader2, Plus, Search, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import ErpLayout from '@/components/erp/ErpLayout';
 import GastoCard from '@/components/erp/GastoCard';
+import GastoDetalle from '@/components/erp/GastoDetalle';
 import GastoForm from '@/components/erp/GastoForm';
 import RegistrarPagoModal from '@/components/erp/RegistrarPagoModal';
 import FiltroPeriodo from '@/components/erp/FiltroPeriodo';
@@ -23,6 +24,7 @@ export default function ErpGastos() {
   const [periodo, setPeriodo] = useState(SIN_PERIODO);
   const [editando, setEditando] = useState(null); // {} = nuevo
   const [pagando, setPagando] = useState(null);
+  const [viendo, setViendo] = useState(null);
 
   const q = search.trim().toLowerCase();
   const lista = filtrarPeriodo(erp.gastos, periodo)
@@ -116,11 +118,19 @@ export default function ErpGastos() {
       ) : (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-2">
           {lista.map(g => (
-            <GastoCard key={g.id} gasto={g} onEditar={() => setEditando(g)} onPagos={() => setPagando(g)} onBorrar={() => borrar(g)} />
+            <GastoCard key={g.id} gasto={g} onVer={() => setViendo(g)} onEditar={() => setEditando(g)} onPagos={() => setPagando(g)} onBorrar={() => borrar(g)} />
           ))}
         </div>
       )}
 
+      {viendo && (
+        <GastoDetalle
+          gasto={viendo}
+          onClose={() => setViendo(null)}
+          onEditar={() => { setEditando(viendo); setViendo(null); }}
+          onPagos={() => { setPagando(viendo); setViendo(null); }}
+        />
+      )}
       {editando && (
         <GastoForm gasto={editando.id ? editando : null} onClose={() => setEditando(null)} onSave={guardar} />
       )}

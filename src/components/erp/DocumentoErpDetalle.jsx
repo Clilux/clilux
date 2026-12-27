@@ -74,6 +74,12 @@ export default function DocumentoErpDetalle({ open, onClose, tipo, documento, pr
                 </a>
               </div>
             )}
+            {d.origen_numero && (
+              <div>
+                <p className="text-xs text-slate-500">Generado desde</p>
+                <p className="font-medium text-slate-800">{d.origen_numero}</p>
+              </div>
+            )}
             {d.obra_nombre && (
               <div>
                 <p className="text-xs text-slate-500">Obra</p>

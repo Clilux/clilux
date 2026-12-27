@@ -7,6 +7,7 @@ import { Plus, FileText, Loader2, ClipboardList } from 'lucide-react';
 import { toast } from 'sonner';
 import ErpLayout from '@/components/erp/ErpLayout';
 import AlbaranTrabajoCard from '@/components/trabajo/AlbaranTrabajoCard';
+import AlbaranTrabajoDetalle from '@/components/trabajo/AlbaranTrabajoDetalle';
 import AlbaranTrabajoForm from '@/components/trabajo/AlbaranTrabajoForm';
 import DeleteConfirmDialog from '@/components/ui/DeleteConfirmDialog';
 import ConvertirDocumentoModal from '@/components/erp/ConvertirDocumentoModal';
@@ -24,6 +25,7 @@ export default function ErpAlbaranes() {
 
   const [view, setView] = useState('list'); // list | form
   const [editing, setEditing] = useState(null);
+  const [viendo, setViendo] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [convirtiendo, setConvirtiendo] = useState(null);
   const [search, setSearch] = useState('');
@@ -132,12 +134,22 @@ export default function ErpAlbaranes() {
               key={a.id}
               albaran={a}
               hideRates={hideRates}
+              onVer={setViendo}
               onEdit={(al) => { setEditing(al); setView('form'); }}
               onDelete={(al) => setDeleteTarget(al)}
               onConvertir={(al) => setConvirtiendo(al)}
             />
           ))}
         </div>
+      )}
+
+      {viendo && (
+        <AlbaranTrabajoDetalle
+          albaran={viendo}
+          hideRates={hideRates}
+          onClose={() => setViendo(null)}
+          onEdit={(al) => { setViendo(null); setEditing(al); setView('form'); }}
+        />
       )}
 
       <DeleteConfirmDialog

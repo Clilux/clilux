@@ -28,6 +28,16 @@ export const CONVERSIONES = {
   factura: [],
 };
 
+/** A qué se puede pasar un presupuesto. */
+export const DESTINOS_PRESUPUESTO = { pedido: 'Pedido', obra: 'Obra', albaran: 'Albarán', factura: 'Factura' };
+
+/** "Pasado a obra y pedido", según lo generado desde el presupuesto. */
+export function pasadoA(p) {
+  const tipos = [...new Set((p?.destinos || []).map(d => DESTINOS_PRESUPUESTO[d.tipo]?.toLowerCase()).filter(Boolean))];
+  if (!tipos.length) return 'Pasado a…';
+  return `Pasado a ${tipos.length > 1 ? `${tipos.slice(0, -1).join(', ')} y ${tipos[tipos.length - 1]}` : tipos[0]}`;
+}
+
 export const importeLinea = (l) =>
   Math.round((Number(l?.cantidad) || 0) * (Number(l?.precio_unitario) || 0) * (1 - (Number(l?.descuento) || 0) / 100) * 100) / 100;
 

@@ -66,6 +66,9 @@ export default function GenerarPedidoModal({ open, onClose, presupuesto, proveed
         iva: IVA_DEFECTO,
         total: t.total,
         estado: 'borrador',
+        origen_tipo: 'presupuesto',
+        origen_id: presupuesto?.id || '',
+        origen_numero: presupuesto?.numero || '',
         notas: `Generado desde el presupuesto ${presupuesto?.numero || ''}`.trim(),
       });
       toast.success('Pedido generado');

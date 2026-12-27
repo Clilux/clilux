@@ -33,9 +33,9 @@ export default function ConvertirDocumentoModal({ open, onClose, origenTipo, ori
         tecnicoEmail: effectiveEmail,
         tecnicoNombre: myTechRecord?.name || '',
       });
-      await saveDocumento(destino, payload);
+      const creado = await saveDocumento(destino, payload);
       toast.success(`${destino === 'factura' ? 'Borrador de factura' : `${cfg.label} ${numero}`} creado desde ${TIPOS_DOC[origenTipo].label.toLowerCase()} ${o.numero}`);
-      onConvertido?.(destino);
+      onConvertido?.(destino, creado);
       onClose();
     } catch (e) {
       toast.error(e.message || 'No se pudo convertir el documento');

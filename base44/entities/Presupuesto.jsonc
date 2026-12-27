@@ -103,9 +103,39 @@
         "borrador",
         "enviado",
         "aceptado",
-        "rechazado"
+        "rechazado",
+        "convertido"
       ],
-      "default": "borrador"
+      "enumColors": [
+        "gray",
+        "blue",
+        "green",
+        "red",
+        "purple"
+      ],
+      "default": "borrador",
+      "description": "convertido = ya se ha pasado a pedido, obra, albar\u00e1n o factura (ver destinos)"
+    },
+    "destinos": {
+      "type": "array",
+      "default": [],
+      "description": "Documentos u obras generados desde este presupuesto",
+      "items": {
+        "type": "object",
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "description": "pedido, obra, albaran o factura"
+          },
+          "id": {
+            "type": "string"
+          },
+          "numero": {
+            "type": "string",
+            "description": "N\u00famero del documento o nombre de la obra"
+          }
+        }
+      }
     },
     "convertido_albaran": {
       "type": "boolean",
