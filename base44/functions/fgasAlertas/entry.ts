@@ -24,7 +24,10 @@ export default async function (req) {
     const clientes = await base44.asServiceRole.entities.Client.list();
     const edificios = await base44.asServiceRole.entities.Building.list();
     const tecnicos = await base44.asServiceRole.entities.Technician.list();
-    const equipos = await base44.asServiceRole.entities.Equipment.list('-created_date', 1000);
+    // La empresa de demostración no genera avisos ni correos.
+    const clientesDemo = new Set(clientes.filter((c) => c.company_id === 'demo-clilux').map((c) => c.id));
+    const equipos = (await base44.asServiceRole.entities.Equipment.list('-created_date', 1000))
+      .filter((e) => !clientesDemo.has(e.client_id));
 
     const clientePorId = {};
     clientes.forEach((c) => { clientePorId[c.id] = c; });

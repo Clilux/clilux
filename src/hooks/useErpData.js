@@ -6,6 +6,10 @@ import { facturacion } from '@/lib/facturas';
 
 const VACIO = { proveedores: [], pedidos: [], compras: [], presupuestos: [], articulos: [], familias: [], albaranes: [], facturas: [], gastos: [] };
 
+// La empresa de demostración solo se ve con su propio usuario: el administrador
+// general trabaja con datos reales y no debe mezclarlos con los ficticios.
+const noEsDemo = (r) => r.company_id !== 'demo-clilux';
+
 /**
  * Datos del módulo ERP. Con sesión de trabajador propio carga vía erpProxy
  * (aislado por empresa); con sesión Base44 de administrador usa la API directa.
@@ -53,7 +57,8 @@ export function useErpData() {
         base44.entities.Factura.list('-fecha', 2000),
         base44.entities.Gasto.list('-fecha', 2000),
       ]);
-      return { proveedores, pedidos, compras, presupuestos, articulos, familias, albaranes, facturas, gastos };
+      const todo = { proveedores, pedidos, compras, presupuestos, articulos, familias, albaranes, facturas, gastos };
+      return Object.fromEntries(Object.entries(todo).map(([k, lista]) => [k, lista.filter(noEsDemo)]));
     },
   });
 
@@ -66,7 +71,7 @@ export function useErpData() {
         });
         return res.data?.data || [];
       }
-      return base44.entities.Client.list('-created_date');
+      return (await base44.entities.Client.list('-created_date')).filter(noEsDemo);
     },
   });
 
