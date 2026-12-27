@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom';
 import { addMonths, format } from 'date-fns';
 import { Card } from '@/components/ui/card';
 import { fechaCorta } from '@/components/erp/FichaDocumento';
+import GraficoInforme from '@/components/informes/GraficoInforme';
 import { euros } from '@/lib/erp-config';
+import { seriePrevision } from '@/lib/informes';
 import { hoy } from '@/lib/finanzas';
 import { saldoHoy, vistaHasta } from '@/lib/tesoreria';
 
@@ -61,6 +63,10 @@ export default function BalanceVista({ erp, companyId, meses }) {
           </div>
         )}
       </Card>
+      <GraficoInforme
+        titulo="Cobros y pagos previstos" datos={seriePrevision(v)}
+        entra={['cobrar', 'Por cobrar']} sale={['pagar', 'Por pagar']} linea={['acumulado', 'Resultado acumulado']}
+      />
       <div className="grid md:grid-cols-2 gap-3">
         <Previstos titulo="Por cobrar" lista={v.cobros} total={v.cobrar} color="text-emerald-700" vacio="Sin cobros previstos en este plazo" />
         <Previstos titulo="Por pagar" lista={v.pagos} total={v.pagar} color="text-red-700" vacio="Sin pagos previstos en este plazo" />

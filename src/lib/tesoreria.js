@@ -33,7 +33,7 @@ const sumaMes = (mes, n) => {
 const suma = (lista, fn) => round2(lista.reduce((s, x) => s + (Number(fn(x)) || 0), 0));
 // El efectivo no pasa por el banco.
 const pagosBanco = (docs) => docs.flatMap(d => d.pagos || []).filter(p => p.fecha && String(p.metodo || '').toLowerCase() !== 'efectivo');
-const facturasVivas = (erp) => erp.facturas.filter(f => !['borrador', 'anulada'].includes(f.status));
+export const facturasVivas = (erp) => erp.facturas.filter(f => !['borrador', 'anulada'].includes(f.status));
 
 /** Saldo de hoy: el último anotado más los cobros y pagos registrados después. */
 export function saldoHoy(banco, erp) {

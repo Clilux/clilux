@@ -7,6 +7,8 @@ import { Loader2, Scale, TrendingUp, Wallet, Clock, AlertTriangle, Receipt, Arro
 import ErpLayout from '@/components/erp/ErpLayout';
 import BalanceVista from '@/components/erp/BalanceVista';
 import FiltroPeriodo from '@/components/erp/FiltroPeriodo';
+import GraficoInforme from '@/components/informes/GraficoInforme';
+import { serieBalance, tramosDe } from '@/lib/informes';
 import { useErpData } from '@/hooks/useErpData';
 import { SIN_PERIODO, filtrarPeriodo, nombrePeriodo } from '@/lib/periodo';
 import { euros } from '@/lib/erp-config';
@@ -112,6 +114,12 @@ export default function ErpBalance() {
               </div>
             </div>
           </Card>
+
+          <GraficoInforme
+            titulo={`Ventas y gastos · ${nombrePeriodo(periodo)}`}
+            datos={serieBalance(tramosDe(periodo, todos), facturas, [...compras, ...listaGastos])}
+            entra={['facturado', 'Facturado']} sale={['gastado', 'Compras y gastos']} linea={['neto', 'Cobrado − pagado']}
+          />
 
           <div>
             <p className="text-sm font-semibold text-slate-600 mb-2">Ventas</p>

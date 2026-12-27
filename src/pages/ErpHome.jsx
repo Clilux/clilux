@@ -57,7 +57,7 @@ export default function ErpHome() {
         </div>
         <div>
           <h1 className="text-xl md:text-3xl font-bold text-slate-800">Gestión comercial</h1>
-          <p className="text-xs md:text-base text-slate-400">Ventas, compras y finanzas</p>
+          <p className="text-xs md:text-base text-slate-400">Ventas, compras e informes</p>
         </div>
       </div>
 

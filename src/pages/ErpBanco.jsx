@@ -48,7 +48,8 @@ export default function ErpBanco() {
       ) : !hayCuentas ? (
         <Card className="p-10 text-center border-0 shadow-sm">
           <PiggyBank className="h-12 w-12 text-slate-300 mx-auto mb-3" />
-          <p className="text-slate-700">Anota el dinero que tienes en el banco para ver si cubre los pagos que vienen.</p>
+          <p className="text-slate-700">La app no está conectada a tu banco. Mira el saldo de tus cuentas y anótalo aquí.</p>
+          <p className="text-slate-600 mt-1">Desde ese día, la app suma los cobros y resta los pagos que registres.</p>
           <Button disabled={!companyId} onClick={() => setEditando(true)} className="mt-4 bg-indigo-600 hover:bg-indigo-700 text-white">Anotar saldo</Button>
         </Card>
       ) : (
@@ -64,7 +65,7 @@ export default function ErpBanco() {
                 {saldo.cobrado !== 0 && <div className="flex justify-between gap-3 text-emerald-700"><span>Cobrado después</span><span>+{euros(saldo.cobrado)}</span></div>}
                 {saldo.pagado !== 0 && <div className="flex justify-between gap-3 text-red-700"><span>Pagado después</span><span>−{euros(saldo.pagado)}</span></div>}
               </div>
-              <p className="text-sm text-slate-500 mt-2">Saldo anotado el {fechaCorta(banco.fecha)}</p>
+              <p className="text-sm text-slate-500 mt-2">Saldo anotado a mano el {fechaCorta(banco.fecha)}. La app no está conectada a tu banco: actualízalo de vez en cuando para que cuadre.</p>
             </Card>
 
             <Card className={`p-4 md:p-5 border-0 shadow-sm ${p.enNegativo ? 'bg-red-50' : 'bg-emerald-50'}`}>
