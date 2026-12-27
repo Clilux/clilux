@@ -23,7 +23,7 @@ export default function ErpLayout({ active, children }) {
             </div>
             <div className="min-w-0">
               <p className="text-white font-bold leading-tight md:text-2xl">ERP</p>
-              <p className="text-indigo-200 text-xs md:text-base truncate">Ventas · Compras · Balance</p>
+              <p className="text-indigo-200 text-xs md:text-base truncate">Ventas · Compras · Finanzas</p>
             </div>
           </div>
           <ModoSwitchButton destino="servicios" />

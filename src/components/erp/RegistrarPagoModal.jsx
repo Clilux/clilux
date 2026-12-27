@@ -27,6 +27,8 @@ export default function RegistrarPagoModal({ open, onClose, titulo, total, pagos
 
   const pagado = pagadoDe({ pagos: lista });
   const pendiente = round2(Math.max(0, (Number(total) || 0) - pagado));
+  // Tras un abono puede haberse cobrado de más: la devolución se apunta en negativo.
+  const devolver = tipo === 'cobro' ? round2(Math.max(0, pagado - (Number(total) || 0))) : 0;
 
   const add = () => {
     const importe = Number(nuevo.importe);
@@ -97,7 +99,7 @@ export default function RegistrarPagoModal({ open, onClose, titulo, total, pagos
               </div>
               <div>
                 <Label className="text-xs">Importe (€)</Label>
-                <Input type="number" min="0" step="0.01" value={nuevo.importe} onChange={e => setNuevo(p => ({ ...p, importe: e.target.value }))} placeholder={String(pendiente || '')} className="mt-1" />
+                <Input type="number" min={devolver ? undefined : '0'} step="0.01" value={nuevo.importe} onChange={e => setNuevo(p => ({ ...p, importe: e.target.value }))} placeholder={String(pendiente || '')} className="mt-1" />
               </div>
               <div>
                 <Label className="text-xs">Método</Label>
@@ -114,6 +116,11 @@ export default function RegistrarPagoModal({ open, onClose, titulo, total, pagos
               </div>
             </div>
             <div className="flex items-center justify-between gap-2">
+              {devolver > 0 && (
+                <Button variant="ghost" size="sm" className="text-xs text-red-700" onClick={() => setNuevo(p => ({ ...p, importe: String(-devolver), nota: 'Devolución' }))}>
+                  Registrar devolución ({euros(devolver)})
+                </Button>
+              )}
               {pendiente > 0 && (
                 <Button variant="ghost" size="sm" className="text-xs text-indigo-600" onClick={() => setNuevo(p => ({ ...p, importe: String(pendiente) }))}>
                   Usar el pendiente ({euros(pendiente)})

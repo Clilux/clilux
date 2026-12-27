@@ -1,0 +1,51 @@
+import { base44 } from '@/api/base44Client';
+import { getSessionToken } from '@/lib/passwordHash';
+import { round2 } from '@/lib/finanzas';
+
+/** Tipos de operación según el IVA que llevan. */
+export const REGIMENES = {
+  general: 'Con IVA',
+  isp: 'Inversión del sujeto pasivo (obras)',
+  exenta: 'Exenta de IVA',
+};
+
+export const TIPOS_IVA = [21, 10, 4];
+
+/** Totales de la factura mientras se escribe. El importe definitivo lo fija el servidor. */
+export function calcFactura(lineas = [], regimen = 'general') {
+  const bases = {};
+  lineas.forEach(l => {
+    const tipo = regimen === 'general' ? Number(l.iva ?? 21) : 0;
+    const importe = (Number(l.cantidad) || 0) * (Number(l.precio_unitario) || 0) * (1 - (Number(l.descuento) || 0) / 100);
+    bases[tipo] = round2((bases[tipo] || 0) + round2(importe));
+  });
+  const desglose = Object.entries(bases)
+    .map(([tipo, base]) => ({ tipo: Number(tipo), base, cuota: round2(base * tipo / 100) }))
+    .sort((a, b) => b.tipo - a.tipo);
+  const base = round2(desglose.reduce((s, d) => s + d.base, 0));
+  return { desglose, base, total: round2(base + desglose.reduce((s, d) => s + d.cuota, 0)) };
+}
+
+/** Llamada a la facturación, con la sesión del trabajador o la del administrador. */
+export async function facturacion(action, extra = {}) {
+  const technician_email = sessionStorage.getItem('technician_email') || undefined;
+  try {
+    const res = await base44.functions.invoke('facturacion', {
+      action, technician_email, session_token: technician_email ? getSessionToken() : undefined, ...extra,
+    });
+    return res.data?.data;
+  } catch (e) {
+    throw new Error(e.response?.data?.error || e.message);
+  }
+}
+
+export async function descargarFacturaPDF(id) {
+  const { nombre, base64 } = await facturacion('pdf', { id });
+  const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = nombre;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}

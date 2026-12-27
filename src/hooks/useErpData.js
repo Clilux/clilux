@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { getSessionToken } from '@/lib/passwordHash';
 import { ENTIDADES } from '@/lib/erp-config';
+import { facturacion } from '@/lib/facturas';
 
 const VACIO = { proveedores: [], pedidos: [], compras: [], presupuestos: [], articulos: [], familias: [], albaranes: [], facturas: [], gastos: [] };
 
@@ -49,7 +50,7 @@ export function useErpData() {
         base44.entities.CatalogoProducto.list('-created_date'),
         base44.entities.FamiliaProducto.list('nombre'),
         base44.entities.AlbaranTrabajo.list('-fecha'),
-        base44.entities.Factura.list('-fecha'),
+        base44.entities.Factura.list('-fecha', 2000),
         base44.entities.Gasto.list('-fecha', 2000),
       ]);
       return { proveedores, pedidos, compras, presupuestos, articulos, familias, albaranes, facturas, gastos };
@@ -89,7 +90,9 @@ export function useErpData() {
 
   const saveDocumento = async (tipo, record, id) => {
     let data;
-    if (isSessionTech) {
+    if (tipo === 'factura') {
+      data = await facturacion('guardar', { id, record });
+    } else if (isSessionTech) {
       data = await call(id ? 'erp_update' : 'erp_create', id ? { tipo, record_id: id, updates: record } : { tipo, record });
     } else if (id) {
       data = await base44.entities[ENTIDADES[tipo]].update(id, record);
@@ -122,6 +125,7 @@ export function useErpData() {
     erp,
     clients,
     empresa,
+    companyId,
     isLoading,
     isSessionTech,
     isAdmin,

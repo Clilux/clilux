@@ -34,7 +34,7 @@ export default function ConvertirDocumentoModal({ open, onClose, origenTipo, ori
         tecnicoNombre: myTechRecord?.name || '',
       });
       await saveDocumento(destino, payload);
-      toast.success(`${cfg.label} ${numero} creado desde ${TIPOS_DOC[origenTipo].label.toLowerCase()} ${o.numero}`);
+      toast.success(`${destino === 'factura' ? 'Borrador de factura' : `${cfg.label} ${numero}`} creado desde ${TIPOS_DOC[origenTipo].label.toLowerCase()} ${o.numero}`);
       onConvertido?.(destino);
       onClose();
     } catch (e) {
@@ -79,7 +79,7 @@ export default function ConvertirDocumentoModal({ open, onClose, origenTipo, ori
                     <div>
                       <p className="font-medium text-slate-800">Crear {TIPOS_DOC[t].label.toLowerCase()}</p>
                       <p className="text-xs text-slate-500">
-                        Nº {siguienteNumeroDoc(t, erp[TIPOS_DOC[t].lista] || [])} · mismas líneas y totales
+                        {t === 'factura' ? 'En borrador, para revisarla antes de emitir' : `Nº ${siguienteNumeroDoc(t, erp[TIPOS_DOC[t].lista] || [])} · mismas líneas y totales`}
                       </p>
                     </div>
                     <Badge variant="secondary" className="text-xs">{TIPOS_DOC[t].plural}</Badge>

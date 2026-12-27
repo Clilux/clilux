@@ -1,0 +1,67 @@
+{
+  "name": "FacturacionConfig",
+  "type": "object",
+  "properties": {
+    "company_id": {
+      "type": "string",
+      "description": "Empresa a la que pertenecen los ajustes"
+    },
+    "serie": {
+      "type": "string",
+      "default": "FRA",
+      "description": "Serie de las facturas ordinarias"
+    },
+    "serie_rectificativa": {
+      "type": "string",
+      "default": "REC",
+      "description": "Serie propia de las rectificativas"
+    },
+    "inicio_ejercicio": {
+      "type": "number",
+      "description": "A\u00f1o al que se aplica el \u00faltimo n\u00famero usado en otro programa"
+    },
+    "inicio_numero": {
+      "type": "number",
+      "default": 0,
+      "description": "\u00daltimo n\u00famero de factura usado en otro programa ese a\u00f1o"
+    },
+    "iban": {
+      "type": "string",
+      "description": "Cuenta que aparece en las facturas para el pago por transferencia"
+    },
+    "pie": {
+      "type": "string",
+      "description": "Texto al pie de la factura (registro mercantil, condiciones...)"
+    },
+    "bloqueo_hasta": {
+      "type": "number",
+      "default": 0,
+      "description": "Uso interno: evita emitir dos facturas a la vez"
+    }
+  },
+  "required": [
+    "company_id"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

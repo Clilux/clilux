@@ -1,4 +1,4 @@
-import { FileText, ShoppingCart, Receipt, Truck, Package, ClipboardList, ClipboardCheck, Euro, Scale, Wallet, TrendingUp, ShoppingBag } from 'lucide-react';
+import { FileText, ShoppingCart, Receipt, Truck, Package, ClipboardList, ClipboardCheck, Euro, Scale, Wallet, TrendingUp, ShoppingBag, Landmark } from 'lucide-react';
 
 /** Secciones del ERP agrupadas. Las usan el menú superior y la página de inicio. */
 export const GRUPOS_ERP = [
@@ -24,10 +24,11 @@ export const GRUPOS_ERP = [
     ],
   },
   {
-    label: 'Balance',
+    label: 'Finanzas',
     icon: Scale,
     items: [
       { id: 'balance', label: 'Balance', ruta: '/ErpBalance', icon: Scale, desc: 'Facturado, cobrado y pendiente' },
+      { id: 'impuestos', label: 'Impuestos', ruta: '/ErpImpuestos', icon: Landmark, desc: 'Libros de IVA, 303 y 347' },
     ],
   },
 ];

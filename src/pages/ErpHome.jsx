@@ -57,7 +57,7 @@ export default function ErpHome() {
         </div>
         <div>
           <h1 className="text-xl md:text-3xl font-bold text-slate-800">Gestión comercial</h1>
-          <p className="text-xs md:text-base text-slate-400">Ventas, compras y balance</p>
+          <p className="text-xs md:text-base text-slate-400">Ventas, compras y finanzas</p>
         </div>
       </div>
 
@@ -112,7 +112,7 @@ export default function ErpHome() {
                       </div>
                       <div className="min-w-0">
                         <p className="font-semibold text-slate-800 md:text-xl">{label}</p>
-                        <p className="text-xs md:text-base text-slate-400 truncate">{desc} · {conteo[id]} registros</p>
+                        <p className="text-xs md:text-base text-slate-400 truncate">{desc}{conteo[id] !== undefined && ` · ${conteo[id]} registros`}</p>
                       </div>
                     </div>
                     <ChevronRight className="h-5 w-5 text-slate-300 shrink-0" />

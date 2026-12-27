@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
-import { verifySessionToken } from '../../shared/auth.ts';
+import { accesoErp } from '../../shared/erp-acceso.ts';
 
 /**
  * Proxy del módulo ERP (presupuestos, pedidos, compras y proveedores) para
@@ -13,7 +13,7 @@ const TIPOS: Record<string, string> = {
   pedido: 'Pedido',
   compra: 'Compra',
   gasto: 'Gasto',
-  factura: 'Factura',
+  // Las facturas de venta solo se leen aquí: las escribe la función facturacion.
   proveedor: 'Proveedor',
   articulo: 'CatalogoProducto',
   familia: 'FamiliaProducto',
@@ -29,37 +29,12 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'technician_email requerido' }, { status: 400 });
     }
 
-    // ── Autenticación del llamante ────────────────────────────────
-    const session = body.session_token ? await verifySessionToken(body.session_token) : null;
-    let isPlatformAdmin = false;
-    if (!session) {
-      try {
-        const me = await base44.auth.me();
-        if (me && me.role === 'admin') isPlatformAdmin = true;
-      } catch { /* no autenticado vía Base44 */ }
-    }
-    if (!session && !isPlatformAdmin) {
-      return Response.json({ error: 'No autenticado' }, { status: 401 });
-    }
-    if (session && (session.email || '').toLowerCase() !== (technician_email || '').toLowerCase()) {
-      return Response.json({ error: 'La sesión no coincide con el técnico solicitado' }, { status: 403 });
-    }
-
-    const techs = await base44.asServiceRole.entities.Technician.filter({ email: technician_email });
-    const tech = techs[0];
-    if (!tech || tech.status === 'inactive') {
-      return Response.json({ error: 'Técnico no encontrado o inactivo' }, { status: 403 });
-    }
-
-    // El ERP es solo para el gerente o para quien tenga el acceso concedido.
-    const tieneErp = tech.is_admin === true || tech.permisos?.ver_erp === true;
-    if (!tieneErp) {
-      return Response.json({ error: 'Sin acceso al módulo ERP' }, { status: 403 });
-    }
+    const acceso = await accesoErp(base44, body);
+    if (acceso.error) return Response.json({ error: acceso.error }, { status: acceso.status });
 
     const sr: any = base44.asServiceRole.entities;
-    const companyId = tech.company_id;
-    const creatorName = tech.name;
+    const companyId = acceso.companyId;
+    const creatorName = acceso.nombre;
 
     const companyClientIds = async (): Promise<Set<string>> => {
       const clients = await sr.Client.filter({ company_id: companyId });
@@ -131,7 +106,7 @@ Deno.serve(async (req) => {
       if (!record_id || !updates) return Response.json({ error: 'record_id y updates requeridos' }, { status: 400 });
       const existing = (await sr[entityName].filter({ id: record_id }))[0];
       if (!existing) return Response.json({ error: 'Registro no encontrado' }, { status: 404 });
-      const mine = tipo === 'presupuesto' || tipo === 'factura'
+      const mine = tipo === 'presupuesto'
         ? (await companyClientIds()).has(existing.client_id) || existing.company_id === companyId
         : existing.company_id === companyId;
       if (!mine) return Response.json({ error: 'El registro no pertenece a tu empresa' }, { status: 403 });
@@ -147,7 +122,7 @@ Deno.serve(async (req) => {
       if (!record_id) return Response.json({ error: 'record_id requerido' }, { status: 400 });
       const existing = (await sr[entityName].filter({ id: record_id }))[0];
       if (!existing) return Response.json({ error: 'Registro no encontrado' }, { status: 404 });
-      const mine = tipo === 'presupuesto' || tipo === 'factura'
+      const mine = tipo === 'presupuesto'
         ? (await companyClientIds()).has(existing.client_id) || existing.company_id === companyId
         : existing.company_id === companyId;
       if (!mine) return Response.json({ error: 'El registro no pertenece a tu empresa' }, { status: 403 });

@@ -4,7 +4,19 @@
   "properties": {
     "numero": {
       "type": "string",
-      "description": "N\u00famero de factura"
+      "description": "N\u00famero de factura. Se asigna al emitir; los borradores no tienen."
+    },
+    "tipo": {
+      "type": "string",
+      "enum": [
+        "ordinaria",
+        "rectificativa"
+      ],
+      "default": "ordinaria",
+      "enumColors": [
+        "blue",
+        "purple"
+      ]
     },
     "client_id": {
       "type": "string",
@@ -21,12 +33,36 @@
     "fecha": {
       "type": "string",
       "format": "date",
-      "description": "Fecha de emisi\u00f3n"
+      "description": "Fecha de expedici\u00f3n"
+    },
+    "fecha_operacion": {
+      "type": "string",
+      "format": "date",
+      "description": "Fecha en la que se hizo el trabajo, si es distinta de la de expedici\u00f3n"
     },
     "fecha_cobro": {
       "type": "string",
       "format": "date",
-      "description": "Fecha l\u00edmite de cobro (vencimiento). Al llegar, la factura se marca como vencida."
+      "description": "Vencimiento: fecha l\u00edmite de cobro"
+    },
+    "regimen": {
+      "type": "string",
+      "enum": [
+        "general",
+        "isp",
+        "exenta"
+      ],
+      "default": "general",
+      "enumColors": [
+        "blue",
+        "purple",
+        "gray"
+      ],
+      "description": "general = con IVA. isp = inversi\u00f3n del sujeto pasivo. exenta = operaci\u00f3n exenta."
+    },
+    "mencion_exencion": {
+      "type": "string",
+      "description": "Motivo legal de la exenci\u00f3n de IVA"
     },
     "lineas": {
       "type": "array",
@@ -53,18 +89,47 @@
             "type": "number",
             "default": 0
           },
+          "iva": {
+            "type": "number",
+            "description": "Tipo de IVA de la l\u00ednea (%)"
+          },
           "total": {
+            "type": "number",
+            "description": "Importe de la l\u00ednea sin IVA"
+          }
+        }
+      }
+    },
+    "desglose_iva": {
+      "type": "array",
+      "description": "Base y cuota por cada tipo de IVA",
+      "items": {
+        "type": "object",
+        "properties": {
+          "tipo": {
+            "type": "number"
+          },
+          "base": {
+            "type": "number"
+          },
+          "cuota": {
             "type": "number"
           }
         }
       }
     },
     "subtotal": {
-      "type": "number"
+      "type": "number",
+      "description": "Base imponible total"
     },
     "iva": {
       "type": "number",
-      "default": 21
+      "default": 21,
+      "description": "Tipo de IVA principal"
+    },
+    "cuota_iva": {
+      "type": "number",
+      "description": "IVA total"
     },
     "total": {
       "type": "number"
@@ -75,11 +140,39 @@
         "contado",
         "transferencia",
         "tarjeta",
+        "domiciliado",
         "confirming",
         "pagare",
         "financiado"
       ],
       "default": "transferencia"
+    },
+    "iban": {
+      "type": "string",
+      "description": "Cuenta de cobro impresa en la factura"
+    },
+    "pie": {
+      "type": "string",
+      "description": "Texto al pie impreso en la factura"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "borrador",
+        "emitida",
+        "pagada",
+        "vencida",
+        "anulada"
+      ],
+      "default": "borrador",
+      "enumColors": [
+        "gray",
+        "blue",
+        "green",
+        "red",
+        "gray"
+      ],
+      "description": "borrador = editable y sin n\u00famero. El resto ya est\u00e1n emitidas y no se modifican."
     },
     "estado_cobro": {
       "type": "string",
@@ -91,24 +184,24 @@
         "impagada"
       ],
       "default": "pendiente",
-      "description": "Estado del cobro. 'aplazado' = hay confirming o pagar\u00e9; 'impagada' se marca a mano cuando el cliente no paga.",
       "enumColors": [
         "yellow",
         "blue",
         "purple",
         "green",
         "red"
-      ]
+      ],
+      "description": "Estado del cobro. 'aplazado' = hay confirming o pagar\u00e9; 'impagada' se marca a mano."
     },
     "importe_cobrado": {
       "type": "number",
       "default": 0,
-      "description": "Suma de los pagos recibidos"
+      "description": "Suma de los pagos recibidos menos las devoluciones"
     },
     "pagos": {
       "type": "array",
       "default": [],
-      "description": "Cobros recibidos de la factura (uno o varios, incluidos los adelantos parciales)",
+      "description": "Cobros recibidos. Las devoluciones al cliente van en negativo.",
       "items": {
         "type": "object",
         "properties": {
@@ -128,6 +221,80 @@
         }
       }
     },
+    "serie": {
+      "type": "string"
+    },
+    "ejercicio": {
+      "type": "number"
+    },
+    "secuencia": {
+      "type": "number",
+      "description": "N\u00famero correlativo dentro de la serie y el a\u00f1o"
+    },
+    "tipo_fiscal": {
+      "type": "string",
+      "description": "Clave de tipo de factura de la AEAT (F1, R1, R4)"
+    },
+    "emisor": {
+      "type": "object",
+      "description": "Datos fiscales de la empresa en el momento de emitir"
+    },
+    "cliente_fiscal": {
+      "type": "object",
+      "description": "Datos fiscales del cliente en el momento de emitir"
+    },
+    "emitida_en": {
+      "type": "string",
+      "description": "Momento exacto de la emisi\u00f3n, con huso horario"
+    },
+    "orden_registro": {
+      "type": "number",
+      "description": "Posici\u00f3n en la cadena de facturas emitidas de la empresa"
+    },
+    "huella": {
+      "type": "string",
+      "description": "Huella SHA-256 encadenada con la factura anterior"
+    },
+    "huella_anterior": {
+      "type": "string"
+    },
+    "rectifica_id": {
+      "type": "string",
+      "description": "En una rectificativa: factura original"
+    },
+    "rectifica_numero": {
+      "type": "string"
+    },
+    "rectifica_fecha": {
+      "type": "string",
+      "format": "date"
+    },
+    "motivo_tipo": {
+      "type": "string",
+      "enum": [
+        "devolucion",
+        "error"
+      ],
+      "enumColors": [
+        "yellow",
+        "red"
+      ]
+    },
+    "motivo_rectificacion": {
+      "type": "string"
+    },
+    "importe_rectificado": {
+      "type": "number",
+      "default": 0,
+      "description": "En la original: suma de sus rectificativas emitidas"
+    },
+    "enviada_en": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "enviada_a": {
+      "type": "string"
+    },
     "albaran_id": {
       "type": "string",
       "description": "ID del albar\u00e1n origen"
@@ -138,67 +305,35 @@
     },
     "origen_tipo": {
       "type": "string",
-      "description": "Tipo de documento del que se gener\u00f3 (albaran, parte, presupuesto)"
+      "description": "Tipo de documento del que se gener\u00f3 (albaran, presupuesto)"
     },
     "origen_id": {
-      "type": "string",
-      "description": "ID del documento de origen"
+      "type": "string"
     },
     "origen_numero": {
-      "type": "string",
-      "description": "N\u00famero del documento de origen"
+      "type": "string"
     },
     "observaciones": {
-      "type": "string"
+      "type": "string",
+      "description": "Texto visible en la factura"
     },
     "notas": {
-      "type": "string"
-    },
-    "status": {
       "type": "string",
-      "enum": [
-        "emitida",
-        "pagada",
-        "vencida",
-        "anulada"
-      ],
-      "default": "emitida",
-      "description": "Estado contable de la factura (lo usan los res\u00famenes econ\u00f3micos del cliente)."
+      "description": "Notas internas, no salen en la factura"
     },
     "company_id": {
       "type": "string"
     },
     "created_by_name": {
       "type": "string"
-    },
-    "verifactu_enviado": {
-      "type": "boolean",
-      "default": false,
-      "description": "Enviado a VeriFacTu AEAT"
-    },
-    "verifactu_hash": {
-      "type": "string",
-      "description": "Hash de verificaci\u00f3n AEAT"
     }
   },
   "required": [
     "client_id",
-    "fecha",
-    "numero"
+    "fecha"
   ],
   "rls": {
-    "create": {
-      "$or": [
-        {
-          "created_by_id": "{{user.id}}"
-        },
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        }
-      ]
-    },
+    "create": false,
     "read": {
       "$or": [
         {
@@ -211,29 +346,7 @@
         }
       ]
     },
-    "update": {
-      "$or": [
-        {
-          "created_by_id": "{{user.id}}"
-        },
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        }
-      ]
-    },
-    "delete": {
-      "$or": [
-        {
-          "created_by_id": "{{user.id}}"
-        },
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        }
-      ]
-    }
+    "update": false,
+    "delete": false
   }
 }

@@ -1,181 +1,146 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Loader2 } from 'lucide-react';
 import LineasEditor from '@/components/erp/LineasEditor';
-import { ESTADOS_COBRO, fechaVencimiento } from '@/lib/finanzas';
-import { FORMAS_PAGO, IVA_DEFECTO, calcTotales } from '@/lib/erp-config';
+import { fechaVencimiento, hoy } from '@/lib/finanzas';
+import { FORMAS_PAGO } from '@/lib/erp-config';
+import { REGIMENES } from '@/lib/facturas';
 
-const hoy = () => new Date().toISOString().slice(0, 10);
+const Campo = ({ id, label, ayuda, className = '', children }) => (
+  <div className={className}>
+    <Label htmlFor={id}>{label}</Label>
+    <div className="mt-1">{children}</div>
+    {ayuda && <p className="text-xs text-slate-500 mt-1">{ayuda}</p>}
+  </div>
+);
 
-const inicial = (numero) => ({
-  numero,
-  fecha: hoy(),
-  fecha_cobro: fechaVencimiento(hoy(), 30),
-  client_id: '',
-  forma_pago: 'transferencia',
-  estado_cobro: 'pendiente',
-  iva: IVA_DEFECTO,
-  notas: '',
-  lineas: [],
-});
+/** Alta y edición del borrador de una factura (o de una rectificativa). */
+export default function FacturaForm({ registro, onClose, clients = [], articulos = [], familias = [], onSave }) {
+  const rectificativa = registro?.tipo === 'rectificativa';
+  const [form, setForm] = useState({
+    client_id: registro?.client_id || '',
+    fecha: registro?.fecha || hoy(),
+    fecha_operacion: registro?.fecha_operacion || '',
+    fecha_cobro: registro ? registro.fecha_cobro || '' : fechaVencimiento(hoy(), 30),
+    forma_pago: registro?.forma_pago || 'transferencia',
+    regimen: registro?.regimen || 'general',
+    mencion_exencion: registro?.mencion_exencion || '',
+    observaciones: registro?.observaciones || '',
+    notas: registro?.notas || '',
+    lineas: registro?.lineas || [],
+  });
+  const [guardando, setGuardando] = useState('');
+  const [error, setError] = useState('');
 
-/** Alta y edición de una factura de venta. */
-export default function FacturaForm({ open, onClose, registro, numero, clients = [], articulos = [], familias = [], onSave }) {
-  const [form, setForm] = useState(inicial(numero));
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    if (!open) return;
-    if (registro) {
-      setForm({
-        ...inicial(registro.numero || numero),
-        ...registro,
-        iva: registro.iva ?? IVA_DEFECTO,
-        lineas: registro.lineas || [],
-        estado_cobro: registro.estado_cobro || 'pendiente',
-      });
-    } else {
-      setForm(inicial(numero));
-    }
-  }, [open, registro, numero]);
-
+  const poner = (campo, valor) => setForm(p => ({ ...p, [campo]: valor }));
   const cliente = clients.find(c => c.id === form.client_id);
-  const lineasOk = form.lineas.some(l => (l.concepto || '').trim());
-  const puedeGuardar = !!form.client_id && lineasOk;
+  const plazo = form.fecha_cobro ? Math.round((new Date(form.fecha_cobro) - new Date(form.fecha)) / 86400000) : 0;
 
-  const guardar = async () => {
-    setSaving(true);
+  const guardar = async (emitir) => {
+    if (!form.client_id) { setError('Selecciona un cliente'); return; }
+    if (!form.lineas.some(l => (l.concepto || '').trim())) { setError('Añade al menos una línea con concepto'); return; }
+    setGuardando(emitir ? 'emitir' : 'borrador');
+    setError('');
     try {
-      const t = calcTotales(form.lineas, form.iva);
-      const record = {
-        numero: form.numero,
-        fecha: form.fecha,
-        fecha_cobro: form.fecha_cobro || null,
-        client_id: form.client_id,
-        cliente_nombre: cliente?.name || form.cliente_nombre || '',
-        client_email: cliente?.email || form.client_email || '',
-        lineas: form.lineas.map(l => ({
-          ...l,
-          unidad: l.unidad || 'ud',
-          cantidad: Number(l.cantidad) || 0,
-          precio_unitario: Number(l.precio_unitario) || 0,
-          descuento: Number(l.descuento) || 0,
-          total: Math.round((Number(l.cantidad) || 0) * (Number(l.precio_unitario) || 0) * (1 - (Number(l.descuento) || 0) / 100) * 100) / 100,
-        })),
-        subtotal: t.subtotal,
-        iva: Number(form.iva) || 0,
-        total: t.total,
-        forma_pago: form.forma_pago,
-        estado_cobro: form.estado_cobro,
-        notas: form.notas,
-        observaciones: form.notas,
-        status: form.estado_cobro === 'cobrada' ? 'pagada' : 'emitida',
-      };
-      await onSave(record, registro?.id);
+      await onSave(form, registro?.id, emitir);
       onClose();
-    } finally {
-      setSaving(false);
+    } catch (e) {
+      setError(e.message);
+      setGuardando('');
     }
   };
 
   return (
-    <Dialog open={open} onOpenChange={onClose}>
+    <Dialog open onOpenChange={onClose}>
       <DialogContent className="flex h-[94vh] max-h-[94vh] w-[97vw] max-w-[1500px] flex-col gap-0 overflow-hidden p-0">
-        <DialogHeader className="shrink-0 border-b border-slate-200 px-6 py-4 pr-14">
-          <DialogTitle className="text-xl">{registro ? 'Editar factura' : 'Nueva factura'}</DialogTitle>
+        <DialogHeader className="shrink-0 border-b border-slate-200 px-4 sm:px-6 py-4 pr-14 text-left">
+          <DialogTitle className="text-xl">
+            {rectificativa ? `Rectificativa de la ${registro.rectifica_numero}` : registro ? 'Editar borrador' : 'Nueva factura'}
+          </DialogTitle>
         </DialogHeader>
 
-        <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
-            <div>
-              <Label>Número</Label>
-              <Input value={form.numero || ''} onChange={e => setForm(p => ({ ...p, numero: e.target.value }))} className="mt-1" />
-            </div>
-            <div>
-              <Label>Fecha</Label>
-              <Input
-                type="date"
-                value={form.fecha || ''}
-                onChange={e => {
-                  const f = e.target.value;
-                  setForm(p => ({ ...p, fecha: f, fecha_cobro: p.fecha_cobro || fechaVencimiento(f, 30) }));
-                }}
-                className="mt-1"
-              />
-            </div>
-            <div>
-              <Label>Fecha de cobro</Label>
-              <Input type="date" value={form.fecha_cobro || ''} onChange={e => setForm(p => ({ ...p, fecha_cobro: e.target.value }))} className="mt-1" />
-            </div>
-            <div className="sm:col-span-2">
-              <Label>Cliente *</Label>
-              <Select value={form.client_id || ''} onValueChange={v => setForm(p => ({ ...p, client_id: v }))}>
-                <SelectTrigger className="mt-1"><SelectValue placeholder="Seleccionar cliente..." /></SelectTrigger>
-                <SelectContent>
-                  {clients.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-                </SelectContent>
+        <div className="flex-1 space-y-5 overflow-y-auto px-4 sm:px-6 py-5">
+          {rectificativa && (
+            <p className="text-sm text-slate-700 bg-violet-50 rounded-lg px-3 py-2">
+              Las cantidades van en negativo porque se restan de la factura original. Deja solo lo que quieras abonar.
+            </p>
+          )}
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Campo id="f-cliente" label="Cliente" className="sm:col-span-2">
+              <Select value={form.client_id} onValueChange={v => poner('client_id', v)} disabled={rectificativa}>
+                <SelectTrigger id="f-cliente"><SelectValue placeholder="Seleccionar cliente" /></SelectTrigger>
+                <SelectContent>{clients.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
               </Select>
-            </div>
-            <div>
-              <Label>Estado de cobro</Label>
-              <Select value={form.estado_cobro} onValueChange={v => setForm(p => ({ ...p, estado_cobro: v }))}>
-                <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {Object.entries(ESTADOS_COBRO).map(([k, v]) => <SelectItem key={k} value={k}>{v.label}</SelectItem>)}
-                </SelectContent>
+            </Campo>
+            <Campo id="f-fecha" label="Fecha de la factura">
+              <Input id="f-fecha" type="date" max={hoy()} value={form.fecha} onChange={e => poner('fecha', e.target.value)} />
+            </Campo>
+            <Campo id="f-operacion" label="Fecha del trabajo" ayuda="Solo si es distinta de la factura">
+              <Input id="f-operacion" type="date" value={form.fecha_operacion} onChange={e => poner('fecha_operacion', e.target.value)} />
+            </Campo>
+            <Campo id="f-regimen" label="Tipo de operación" className="sm:col-span-2" ayuda={form.regimen === 'isp' ? 'Obras de construcción o rehabilitación para otra empresa: el IVA lo declara el cliente.' : ''}>
+              <Select value={form.regimen} onValueChange={v => poner('regimen', v)} disabled={rectificativa}>
+                <SelectTrigger id="f-regimen"><SelectValue /></SelectTrigger>
+                <SelectContent>{Object.entries(REGIMENES).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
               </Select>
-            </div>
-            <div>
-              <Label>Forma de pago</Label>
-              <Select value={form.forma_pago} onValueChange={v => setForm(p => ({ ...p, forma_pago: v }))}>
-                <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {Object.entries(FORMAS_PAGO).map(([k, v]) => <SelectItem key={k} value={k}>{v.label}</SelectItem>)}
-                  <SelectItem value="confirming">Confirming</SelectItem>
-                  <SelectItem value="pagare">Pagaré</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label>IVA (%)</Label>
-              <Input type="number" min="0" step="0.5" value={form.iva} onChange={e => setForm(p => ({ ...p, iva: e.target.value }))} className="mt-1" />
-            </div>
+            </Campo>
+            {!rectificativa && (
+              <>
+                <Campo id="f-vence" label="Vencimiento" ayuda={plazo > 60 ? 'Entre empresas, la ley limita el plazo a 60 días.' : ''}>
+                  <Input id="f-vence" type="date" min={form.fecha} value={form.fecha_cobro} onChange={e => poner('fecha_cobro', e.target.value)} />
+                </Campo>
+                <Campo id="f-pago" label="Forma de pago">
+                  <Select value={form.forma_pago} onValueChange={v => poner('forma_pago', v)}>
+                    <SelectTrigger id="f-pago"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {Object.entries(FORMAS_PAGO).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
+                      <SelectItem value="confirming">Confirming</SelectItem>
+                      <SelectItem value="pagare">Pagaré</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </Campo>
+              </>
+            )}
+            {form.regimen === 'exenta' && (
+              <Campo id="f-exencion" label="Motivo legal de la exención" className="sm:col-span-2 lg:col-span-4">
+                <Input id="f-exencion" value={form.mencion_exencion} onChange={e => poner('mencion_exencion', e.target.value)} placeholder="Ej: Entrega intracomunitaria, artículo 25 de la Ley 37/1992" />
+              </Campo>
+            )}
           </div>
 
           <LineasEditor
             lineas={form.lineas}
-            onChange={l => setForm(p => ({ ...p, lineas: l }))}
-            iva={form.iva}
+            onChange={l => poner('lineas', l)}
+            regimen={form.regimen}
             articulos={articulos}
             familias={familias}
             clienteTarifas={Array.isArray(cliente?.tarifas) ? cliente.tarifas : []}
           />
 
-          <div>
-            <Label>Notas</Label>
-            <textarea
-              className="w-full mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm min-h-[70px] resize-none"
-              value={form.notas || ''}
-              onChange={e => setForm(p => ({ ...p, notas: e.target.value }))}
-              placeholder="Observaciones..."
-            />
+          <div className="grid gap-4 md:grid-cols-2">
+            <Campo id="f-obs" label="Observaciones (salen en la factura)">
+              <Textarea id="f-obs" rows={2} value={form.observaciones} onChange={e => poner('observaciones', e.target.value)} />
+            </Campo>
+            <Campo id="f-notas" label="Notas internas (no las ve el cliente)">
+              <Textarea id="f-notas" rows={2} value={form.notas} onChange={e => poner('notas', e.target.value)} />
+            </Campo>
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center justify-end gap-3 border-t border-slate-200 bg-white px-6 py-3">
-          {!puedeGuardar && (
-            <p className="mr-auto text-xs text-slate-400">
-              {!form.client_id ? 'Selecciona un cliente para guardar.' : 'Añade al menos una línea a la factura.'}
-            </p>
-          )}
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-slate-200 bg-white px-4 sm:px-6 py-3">
+          {error && <p role="alert" className="mr-auto text-sm text-red-700">{error}</p>}
           <Button variant="outline" onClick={onClose}>Cancelar</Button>
-          <Button onClick={guardar} disabled={!puedeGuardar || saving} className="bg-indigo-600 hover:bg-indigo-700 text-white">
-            {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
-            {registro ? 'Guardar cambios' : 'Crear factura'}
+          <Button variant="outline" onClick={() => guardar(false)} disabled={!!guardando}>
+            {guardando === 'borrador' && <Loader2 className="animate-spin" />}Guardar borrador
+          </Button>
+          <Button onClick={() => guardar(true)} disabled={!!guardando} className="bg-indigo-600 hover:bg-indigo-700 text-white">
+            {guardando === 'emitir' && <Loader2 className="animate-spin" />}Emitir
           </Button>
         </div>
       </DialogContent>

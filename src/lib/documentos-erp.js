@@ -21,7 +21,7 @@ export const TIPOS_DOC = {
 
 /** Conversiones disponibles: siempre entre documentos de la misma parte. */
 export const CONVERSIONES = {
-  presupuesto: ['albaran'],
+  presupuesto: ['albaran', 'factura'],
   albaran: ['presupuesto', 'factura'],
   pedido: ['compra'],
   compra: ['pedido'],
@@ -76,6 +76,7 @@ export function normalizar(doc, tipo) {
 
 /** Siguiente número libre del tipo indicado (ALB-2026-0001 / PRES-2026-001). */
 export function siguienteNumeroDoc(tipo, lista = []) {
+  if (tipo === 'factura') return ''; // el número se asigna al emitirla
   const { prefix } = TIPOS_DOC[tipo] || {};
   const year = new Date().getFullYear();
   const head = `${prefix}-${year}-`;
@@ -149,17 +150,12 @@ export function payloadDestino(origenTipo, doc, destinoTipo, numero, extra = {})
       return {
         ...comunes,
         client_id: o.partyId,
-        cliente_nombre: o.partyNombre,
-        client_email: doc?.client_email || '',
         fecha_cobro: fechaVencimiento(hoy(), 30),
         forma_pago: 'transferencia',
-        estado_cobro: 'pendiente',
-        importe_cobrado: 0,
-        pagos: [],
-        status: 'emitida',
         lineas: o.lineas,
-        observaciones: nota,
-        albaran_id: origenTipo === 'albaran' ? o.id : null,
+        // Los partes son internos: no se citan en la factura del cliente.
+        observaciones: doc?.tipo_documento === 'parte' ? '' : `Según ${etiquetaOrigen}`,
+        notas: nota,
       };
     default:
       throw new Error(`No se puede convertir en ${destinoTipo}`);

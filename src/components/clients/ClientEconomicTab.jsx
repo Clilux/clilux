@@ -8,6 +8,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { Wallet, TrendingUp, Clock, AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, FileText, Receipt, Lock } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { diasVencidaFactura, pagadoDe, saldoFactura, vencidaFactura } from '@/lib/finanzas';
 
 const EUR = (n) => (Number(n) || 0).toLocaleString('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
 
@@ -17,6 +18,9 @@ const STATUS_CONF = {
   vencida: { label: 'Vencida', color: 'bg-red-100 text-red-700' },
   anulada: { label: 'Anulada', color: 'bg-slate-100 text-slate-500' },
 };
+
+// Los borradores todavía no son facturas.
+const emitida = (f) => f.status !== 'anulada' && f.status !== 'borrador';
 
 export default function ClientEconomicTab({ clientId, clientName, isSessionTech, sessionTechEmail }) {
   const [viewYear, setViewYear] = useState(new Date().getFullYear());
@@ -40,7 +44,7 @@ export default function ClientEconomicTab({ clientId, clientName, isSessionTech,
   // Gráfica mensual del año seleccionado (excluye anuladas)
   const chartData = useMemo(() => Array.from({ length: 12 }, (_, i) => {
     const ms = `${yearStr}-${String(i + 1).padStart(2, '0')}`;
-    const recs = facturas.filter(f => f.fecha?.startsWith(ms) && f.status !== 'anulada');
+    const recs = facturas.filter(f => f.fecha?.startsWith(ms) && emitida(f));
     return { name: format(new Date(2024, i, 1), 'MMM', { locale: es }), total: Math.round(recs.reduce((a, f) => a + (f.total || 0), 0)) };
   }), [facturas, yearStr]);
 
@@ -56,14 +60,14 @@ export default function ClientEconomicTab({ clientId, clientName, isSessionTech,
   }
 
   // Resumen del año
-  const facturadoAno = facturas.filter(f => f.fecha?.startsWith(yearStr) && f.status !== 'anulada').reduce((a, f) => a + (f.total || 0), 0);
-  const cobradoAno = facturas.filter(f => f.fecha?.startsWith(yearStr) && f.status === 'pagada').reduce((a, f) => a + (f.total || 0), 0);
+  const facturadoAno = facturas.filter(f => f.fecha?.startsWith(yearStr) && emitida(f)).reduce((a, f) => a + (f.total || 0), 0);
+  const cobradoAno = facturas.filter(f => f.fecha?.startsWith(yearStr) && emitida(f)).reduce((a, f) => a + pagadoDe(f), 0);
   // Pendientes / vencidas (independientes del año)
-  const pendientes = facturas.filter(f => f.status === 'emitida' || f.status === 'vencida').sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
-  const totalPendiente = pendientes.filter(f => f.status === 'emitida').reduce((a, f) => a + (f.total || 0), 0);
-  const totalVencido = pendientes.filter(f => f.status === 'vencida').reduce((a, f) => a + (f.total || 0), 0);
-  const ticketMedio = facturadoAno > 0 && facturas.filter(f => f.fecha?.startsWith(yearStr) && f.status !== 'anulada').length > 0
-    ? facturadoAno / facturas.filter(f => f.fecha?.startsWith(yearStr) && f.status !== 'anulada').length
+  const pendientes = facturas.filter(f => emitida(f) && saldoFactura(f) > 0).map(f => ({ ...f, status: vencidaFactura(f) ? 'vencida' : 'emitida' })).sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
+  const totalPendiente = pendientes.filter(f => f.status === 'emitida').reduce((a, f) => a + saldoFactura(f), 0);
+  const totalVencido = pendientes.filter(f => f.status === 'vencida').reduce((a, f) => a + saldoFactura(f), 0);
+  const ticketMedio = facturadoAno > 0 && facturas.filter(f => f.fecha?.startsWith(yearStr) && emitida(f)).length > 0
+    ? facturadoAno / facturas.filter(f => f.fecha?.startsWith(yearStr) && emitida(f)).length
     : 0;
 
   const maxBar = Math.max(...chartData.map(d => d.total), 1);
@@ -178,7 +182,7 @@ export default function ClientEconomicTab({ clientId, clientName, isSessionTech,
               <tbody>
                 {pendientes.map(r => {
                   const sc = STATUS_CONF[r.status] || STATUS_CONF.emitida;
-                  const diasVencido = r.status === 'vencida' && r.fecha ? Math.max(0, Math.floor((Date.now() - new Date(r.fecha + 'T12:00:00').getTime()) / 86400000)) : 0;
+                  const diasVencido = diasVencidaFactura(r);
                   return (
                     <tr key={r.id} className="border-b border-slate-50 hover:bg-slate-50">
                       <td className="p-3 font-medium text-slate-700">{r.numero || '—'}</td>
@@ -187,7 +191,7 @@ export default function ClientEconomicTab({ clientId, clientName, isSessionTech,
                         <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${sc.color}`}>{sc.label}</span>
                         {diasVencido > 0 && <span className="block text-[11px] text-red-500 mt-0.5">hace {diasVencido}d</span>}
                       </td>
-                      <td className="p-3 text-right font-semibold text-slate-800">{EUR(r.total || 0)}</td>
+                      <td className="p-3 text-right font-semibold text-slate-800">{EUR(saldoFactura(r))}</td>
                     </tr>
                   );
                 })}

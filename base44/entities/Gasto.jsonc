@@ -42,6 +42,19 @@
       "type": "string",
       "description": "Empresa o persona a la que se paga (aseguradora, compa\u00f1\u00eda el\u00e9ctrica, trabajador...)"
     },
+    "proveedor_cif": {
+      "type": "string",
+      "description": "NIF de quien emite la factura del gasto"
+    },
+    "num_factura": {
+      "type": "string",
+      "description": "N\u00famero de la factura recibida"
+    },
+    "iva_deducible": {
+      "type": "boolean",
+      "default": true,
+      "description": "Si el IVA de este gasto se puede deducir"
+    },
     "fecha": {
       "type": "string",
       "format": "date",

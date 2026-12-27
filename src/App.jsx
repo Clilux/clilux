@@ -47,6 +47,7 @@ import ErpProveedores from './pages/ErpProveedores';
 import ErpArticulos from './pages/ErpArticulos';
 import ErpFacturas from './pages/ErpFacturas';
 import ErpBalance from './pages/ErpBalance';
+import ErpImpuestos from './pages/ErpImpuestos';
 import AutomatizacionHome from './pages/AutomatizacionHome';
 import AutomatizacionLoxone from './pages/AutomatizacionLoxone';
 import AutomatizacionAirzone from './pages/AutomatizacionAirzone';
@@ -158,6 +159,7 @@ const AuthenticatedApp = () => {
       <Route path="/ErpArticulos" element={<LayoutWrapper currentPageName="ErpArticulos"><ErpArticulos /></LayoutWrapper>} />
       <Route path="/ErpFacturas" element={<LayoutWrapper currentPageName="ErpFacturas"><ErpFacturas /></LayoutWrapper>} />
       <Route path="/ErpBalance" element={<LayoutWrapper currentPageName="ErpBalance"><ErpBalance /></LayoutWrapper>} />
+      <Route path="/ErpImpuestos" element={<LayoutWrapper currentPageName="ErpImpuestos"><ErpImpuestos /></LayoutWrapper>} />
       {/* ── Bloque Automatización ── */}
       <Route path="/Automatizacion" element={<LayoutWrapper currentPageName="Automatizacion"><AutomatizacionHome /></LayoutWrapper>} />
       <Route path="/AutomatizacionLoxone" element={<LayoutWrapper currentPageName="AutomatizacionLoxone"><AutomatizacionLoxone /></LayoutWrapper>} />

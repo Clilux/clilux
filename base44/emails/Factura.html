@@ -1,0 +1,38 @@
+<mjml>
+  <mj-head>
+    <mj-title>{{documento}} {{numero}} de {{empresa}}</mj-title>
+    <mj-preview>Te enviamos el documento en PDF. Importe: {{total}}</mj-preview>
+    <mj-attributes>
+      <mj-all font-family="Arial, Helvetica, sans-serif" />
+      <mj-section background-color="#ffffff" padding="0 36px" />
+      <mj-text color="#0f1729" font-size="15px" line-height="1.6" padding="0" />
+    </mj-attributes>
+  </mj-head>
+  <mj-body background-color="#f8fafc">
+    <mj-section background-color="#2563eb" padding="24px 36px">
+      <mj-column>
+        <mj-text color="#ffffff" font-size="20px" font-weight="700">{{empresa}}</mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section padding="36px 36px 20px">
+      <mj-column>
+        <mj-text font-size="26px" font-weight="700" line-height="1.25">{{documento}} {{numero}}</mj-text>
+        <mj-text color="#737373" padding="8px 0 0">Hola, {{cliente}}. La encontrarás adjunta en PDF en este correo.</mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section padding="8px 36px 36px">
+      <mj-column background-color="#f8fafc" border="1px solid #e5e5e5" border-radius="8px" padding="20px">
+        <mj-table color="#0f1729" font-size="15px" line-height="1.9">
+          <tr><td style="color:#737373">Fecha</td><td style="text-align:right">{{fecha}}</td></tr>
+          <tr><td style="color:#737373">Importe total</td><td style="text-align:right;font-size:20px;font-weight:700;color:#2563eb">{{total}}</td></tr>
+        </mj-table>
+      </mj-column>
+    </mj-section>
+    <mj-section background-color="#f8fafc" padding="20px 36px">
+      <mj-column>
+        <mj-text align="center" color="#737373" font-size="13px">{{empresa}}</mj-text>
+        <mj-text align="center" color="#737373" font-size="13px">{{contacto}}</mj-text>
+      </mj-column>
+    </mj-section>
+  </mj-body>
+</mjml>

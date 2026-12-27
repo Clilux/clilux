@@ -18,6 +18,9 @@ export default function GastoForm({ gasto, onClose, onSave }) {
     concepto: gasto?.concepto || '',
     categoria: gasto?.categoria || '',
     proveedor_nombre: gasto?.proveedor_nombre || '',
+    proveedor_cif: gasto?.proveedor_cif || '',
+    num_factura: gasto?.num_factura || '',
+    iva_deducible: gasto?.iva_deducible !== false,
     fecha: gasto?.fecha || hoy(),
     fecha_pago: gasto?.fecha_pago || '',
     total: gasto?.total ?? '',
@@ -103,6 +106,25 @@ export default function GastoForm({ gasto, onClose, onSave }) {
             <Label htmlFor="gasto-fecha-pago">Pagar antes de</Label>
             <Input id="gasto-fecha-pago" type="date" value={form.fecha_pago} onChange={set('fecha_pago')} className="mt-1" />
           </div>
+
+          {form.categoria && !['nominas', 'impuestos'].includes(form.categoria) && (
+            <>
+              <div>
+                <Label htmlFor="gasto-factura">Nº de factura</Label>
+                <Input id="gasto-factura" value={form.num_factura} onChange={set('num_factura')} className="mt-1" />
+              </div>
+              <div>
+                <Label htmlFor="gasto-nif">NIF del proveedor</Label>
+                <Input id="gasto-nif" value={form.proveedor_cif} onChange={set('proveedor_cif')} className="mt-1" />
+              </div>
+              {Number(form.iva) > 0 && (
+                <div className="col-span-2 flex items-center gap-3">
+                  <Switch id="gasto-deducible" checked={form.iva_deducible} onCheckedChange={v => setForm(p => ({ ...p, iva_deducible: v }))} />
+                  <Label htmlFor="gasto-deducible" className="cursor-pointer">El IVA de este gasto se puede deducir</Label>
+                </div>
+              )}
+            </>
+          )}
 
           {pagosPrevios.length === 0 && (
             <div className="col-span-2 rounded-xl border border-slate-200 p-3 flex items-center gap-3 flex-wrap min-h-[62px]">

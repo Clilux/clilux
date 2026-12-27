@@ -24,11 +24,15 @@ export const GASTOS = {
 
 /** Estados de cobro de una factura de venta. */
 export const ESTADOS_COBRO = {
+  borrador: { label: 'Borrador', color: 'bg-slate-100 text-slate-700' },
   pendiente: { label: 'Pendiente de cobro', color: 'bg-amber-100 text-amber-700' },
   parcial: { label: 'Parcialmente cobrado', color: 'bg-blue-100 text-blue-700' },
   aplazado: { label: 'Pago aplazado', color: 'bg-violet-100 text-violet-700' },
   cobrada: { label: 'Cobrada', color: 'bg-emerald-100 text-emerald-700' },
   impagada: { label: 'Impagada', color: 'bg-red-100 text-red-700' },
+  abonada: { label: 'Abonada', color: 'bg-slate-200 text-slate-700' },
+  rectificativa: { label: 'Rectificativa', color: 'bg-violet-100 text-violet-700' },
+  anulada: { label: 'Anulada', color: 'bg-slate-100 text-slate-600' },
 };
 
 export const METODOS_PAGO = ['Transferencia', 'Efectivo', 'Tarjeta', 'Confirming', 'Pagaré', 'Cheque', 'Domiciliación'];
@@ -37,6 +41,8 @@ export const sumaPagos = (pagos = []) => round2((pagos || []).reduce((s, p) => s
 
 /** Importe cobrado/pagado de un documento (pagos guardados o importe acumulado). */
 export const pagadoDe = (doc) => {
+  // Facturas de venta: el importe cobrado lo lleva la facturación.
+  if (doc?.orden_registro || doc?.status === 'borrador') return round2(doc.importe_cobrado);
   const pagos = Array.isArray(doc?.pagos) ? doc.pagos : [];
   if (pagos.length) return sumaPagos(pagos);
   // Documentos antiguos marcados como pagados a mano, sin detalle de pagos.
@@ -46,7 +52,12 @@ export const pagadoDe = (doc) => {
   return round2(doc?.importe_cobrado ?? doc?.importe_pagado ?? 0);
 };
 
-export const saldoFactura = (f) => round2(Math.max(0, (Number(f?.total) || 0) - pagadoDe(f)));
+/** Importe de la factura una vez restados sus abonos. */
+export const netoFactura = (f) => round2((Number(f?.total) || 0) + (Number(f?.importe_rectificado) || 0));
+const sinCobro = (f) => f?.status === 'borrador' || f?.tipo === 'rectificativa';
+export const saldoFactura = (f) => (sinCobro(f) ? 0 : round2(Math.max(0, netoFactura(f) - pagadoDe(f))));
+/** Dinero cobrado de más tras un abono, pendiente de devolver al cliente. */
+export const aDevolver = (f) => (sinCobro(f) ? 0 : round2(Math.max(0, pagadoDe(f) - netoFactura(f))));
 export const saldoCompra = (c) => round2(Math.max(0, (Number(c?.total) || 0) - pagadoDe(c)));
 
 /**
@@ -55,7 +66,10 @@ export const saldoCompra = (c) => round2(Math.max(0, (Number(c?.total) || 0) - p
  */
 export function estadoCobroFactura(f) {
   if (f?.status === 'anulada') return 'anulada';
+  if (f?.status === 'borrador') return 'borrador';
+  if (f?.tipo === 'rectificativa') return 'rectificativa';
   const total = Number(f?.total) || 0;
+  if (total > 0 && netoFactura(f) <= 0) return 'abonada';
   if (total > 0 && saldoFactura(f) <= 0) return 'cobrada';
   if (f?.estado_cobro === 'impagada') return 'impagada';
   if (f?.estado_cobro === 'aplazado') return 'aplazado';
@@ -90,7 +104,7 @@ export const vencidaCompra = (c) => diasVencidaCompra(c) > 0;
 
 /** Resumen de ventas: facturado, cobrado, pendiente y vencido. */
 export function resumenVentas(facturas = []) {
-  const activas = (facturas || []).filter(f => f.status !== 'anulada');
+  const activas = (facturas || []).filter(f => f.status !== 'anulada' && f.status !== 'borrador');
   const facturado = round2(activas.reduce((s, f) => s + (Number(f.total) || 0), 0));
   const cobrado = round2(activas.reduce((s, f) => s + pagadoDe(f), 0));
   const pendiente = round2(activas.reduce((s, f) => s + saldoFactura(f), 0));
