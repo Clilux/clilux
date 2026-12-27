@@ -1,5 +1,3 @@
-import { enPeriodo } from '@/lib/finanzas';
-
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 
 /** Partes del año que se pueden elegir: T1-T4 = trimestres, M01-M12 = meses. */
@@ -20,7 +18,6 @@ export const hayPeriodo = (p) => p.anio !== 'todos' || !!p.meses;
 
 /** Documentos cuya fecha cae en el periodo elegido. */
 export function filtrarPeriodo(lista = [], periodo, campo = 'fecha') {
-  if (periodo.meses) return enPeriodo(lista, periodo.meses, campo);
   if (periodo.anio === 'todos') return lista;
   const { anio, parte } = periodo;
   return lista.filter(d => {
@@ -34,7 +31,6 @@ export function filtrarPeriodo(lista = [], periodo, campo = 'fecha') {
 }
 
 export function nombrePeriodo(p) {
-  if (p.meses) return p.meses > 1 ? `Últimos ${p.meses} meses` : 'Último mes';
   if (p.anio === 'todos') return 'Histórico completo';
   return p.parte === 'anio' ? `Año ${p.anio}` : `${PARTES[p.parte]} de ${p.anio}`;
 }

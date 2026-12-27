@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Loader2, Scale, TrendingUp, Wallet, Clock, AlertTriangle, Receipt, ArrowUpRight, ArrowDownRight } from 'lucide-react';
 import ErpLayout from '@/components/erp/ErpLayout';
+import BalanceVista from '@/components/erp/BalanceVista';
 import FiltroPeriodo from '@/components/erp/FiltroPeriodo';
 import { useErpData } from '@/hooks/useErpData';
 import { SIN_PERIODO, filtrarPeriodo, nombrePeriodo } from '@/lib/periodo';
@@ -15,9 +16,10 @@ import {
 } from '@/lib/finanzas';
 
 const PERIODOS = [
-  { id: 1, label: '1 mes' },
-  { id: 2, label: '2 meses' },
-  { id: 3, label: '3 meses' },
+  { id: 1, label: 'A 1 mes' },
+  { id: 2, label: 'A 2 meses' },
+  { id: 3, label: 'A 3 meses' },
+  { id: 12, label: 'A 1 año' },
 ];
 
 const fechaCorta = (f) => (f ? String(f).slice(0, 10).split('-').reverse().join('/') : '—');
@@ -37,8 +39,9 @@ function StatCard({ label, valor, icon: Icon, color, bg, nota }) {
 
 /** Balance de la empresa: facturado, cobrado y pendiente frente a compras y pagos. */
 export default function ErpBalance() {
-  const { erp, isLoading } = useErpData();
-  const [periodo, setPeriodo] = useState({ ...SIN_PERIODO, meses: 3 });
+  const { erp, isLoading, companyId } = useErpData();
+  // meses = previsión hacia delante; año, trimestre o mes = lo ya ocurrido.
+  const [periodo, setPeriodo] = useState({ ...SIN_PERIODO, meses: 1 });
 
   const facturas = useMemo(() => filtrarPeriodo(erp.facturas, periodo), [erp.facturas, periodo]);
   const compras = useMemo(() => filtrarPeriodo(erp.compras, periodo), [erp.compras, periodo]);
@@ -65,7 +68,7 @@ export default function ErpBalance() {
           </div>
           <div>
             <h1 className="text-xl md:text-3xl font-bold text-slate-800">Balance</h1>
-            <p className="text-xs md:text-base text-slate-400">Lo facturado y cobrado frente a las compras, los gastos y sus pagos</p>
+            <p className="text-xs md:text-base text-slate-400">{periodo.meses ? 'Previsión según las fechas de cobro y de pago' : 'Lo facturado y cobrado frente a las compras, los gastos y sus pagos'}</p>
           </div>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
@@ -88,6 +91,8 @@ export default function ErpBalance() {
 
       {isLoading ? (
         <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-slate-400" /></div>
+      ) : periodo.meses ? (
+        <BalanceVista erp={erp} companyId={companyId} meses={periodo.meses} />
       ) : (
         <div className="space-y-5">
           <Card className={`p-4 md:p-5 border-0 shadow-sm ${neto >= 0 ? 'bg-emerald-50' : 'bg-red-50'}`}>

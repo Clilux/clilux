@@ -134,15 +134,6 @@ export function gastoPorTipo(compras = [], gastos = []) {
   return Object.values(mapa).sort((a, b) => b.total - a.total);
 }
 
-/** Filtrar documentos por periodo (meses hacia atrás; 0 = todo). */
-export function enPeriodo(lista = [], meses = 0, campo = 'fecha') {
-  if (!meses) return lista;
-  const limite = new Date();
-  limite.setMonth(limite.getMonth() - meses);
-  const desde = limite.toISOString().slice(0, 10);
-  return (lista || []).filter(d => (d?.[campo] || '') >= desde);
-}
-
 /** Fecha de vencimiento por defecto: emisión + días de pago. */
 export function fechaVencimiento(fecha, diasPago = 30) {
   const base = new Date(`${fecha || hoy()}T12:00:00`);

@@ -44,6 +44,27 @@ export function saldoHoy(banco, erp) {
   return { anotado, cobrado, pagado, disponible: round2(anotado + cobrado - pagado) };
 }
 
+/**
+ * Cobros y pagos previstos desde hoy hasta la fecha indicada. Lo vencido y lo
+ * que no tiene fecha también cuenta: sigue pendiente.
+ */
+export function vistaHasta(erp, hasta) {
+  const lista = (docs, campo, importe, nombre) => docs
+    .map(d => ({ id: d.id, fecha: String(d[campo] || '').slice(0, 10), importe: importe(d), nombre: nombre(d) }))
+    .filter(d => d.importe > 0 && d.fecha <= hasta)
+    .sort((a, b) => a.fecha.localeCompare(b.fecha));
+  const texto = (...partes) => partes.filter(Boolean).join(' · ');
+  const facturas = facturasVivas(erp);
+  const cobros = lista(facturas.filter(f => f.estado_cobro !== 'impagada'), 'fecha_cobro', saldoFactura, f => texto(f.numero, f.cliente_nombre));
+  const pagos = [
+    ...lista(facturas, '', aDevolver, f => texto('Devolución', f.numero, f.cliente_nombre)),
+    ...lista([...erp.compras, ...erp.gastos], 'fecha_pago', saldoCompra, c => texto(c.numero || c.concepto, c.proveedor_nombre)),
+  ];
+  const cobrar = suma(cobros, c => c.importe);
+  const pagar = suma(pagos, c => c.importe);
+  return { cobros, pagos, cobrar, pagar, resultado: round2(cobrar - pagar) };
+}
+
 /** Media mensual de gastos de los tres meses completos anteriores (solo los que tienen gastos). */
 export function mediaGastos(gastos) {
   const actual = hoy().slice(0, 7);
