@@ -228,7 +228,7 @@ export default async function (req: Request): Promise<Response> {
       }
       return {
         nombre: `${f.status === 'borrador' ? 'Borrador_factura' : f.numero}.pdf`,
-        base64: await facturaPDF(f, emisor, cliente, empresa.logo_url),
+        base64: await facturaPDF(f, emisor, cliente, empresa),
       };
     }
 

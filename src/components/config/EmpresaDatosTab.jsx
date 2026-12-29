@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { toast } from 'sonner';
 import { Save, Loader2, Upload, Building2 } from 'lucide-react';
 import { HABILITACIONES_REP } from '@/lib/rep';
+import FormatoDocumentosFields from '@/components/config/FormatoDocumentosFields';
 
 /**
  * Pestaña "Empresa" de Configuración.
@@ -28,6 +29,8 @@ export default function EmpresaDatosTab({ company, sessionTechEmail }) {
         city: company.city || '', postal_code: company.postal_code || '', province: company.province || '',
         phone: company.phone || '', email: company.email || '', web: company.web || '',
         logo_url: company.logo_url || '', habilitacion_rep: company.habilitacion_rep || '',
+        fondo_documentos_url: company.fondo_documentos_url || '', acreditacion: company.acreditacion || '',
+        condiciones_presupuesto: company.condiciones_presupuesto || '', aviso_legal: company.aviso_legal || '',
       });
     }
   }, [company]);
@@ -67,6 +70,8 @@ export default function EmpresaDatosTab({ company, sessionTechEmail }) {
           province: form.province.trim(), phone: form.phone.trim(),
           email: form.email.trim(), web: form.web.trim(),
           logo_url: form.logo_url, habilitacion_rep: form.habilitacion_rep || null,
+          fondo_documentos_url: form.fondo_documentos_url, acreditacion: form.acreditacion.trim(),
+          condiciones_presupuesto: form.condiciones_presupuesto.trim(), aviso_legal: form.aviso_legal.trim(),
         },
       });
       queryClient.invalidateQueries({ queryKey: ['proxy-all'] });
@@ -157,6 +162,8 @@ export default function EmpresaDatosTab({ company, sessionTechEmail }) {
           <p className="text-[11px] text-slate-400 mt-1">EIP-1 no puede emitir certificados en instalaciones con Σ PS × V ≥ 25.000.</p>
         </div>
       </div>
+
+      <FormatoDocumentosFields form={form} update={update} />
 
       <div className="flex justify-end mt-6 pt-4 border-t border-slate-200">
         <Button onClick={handleSave} disabled={saving} className="bg-blue-600 hover:bg-blue-700 text-white h-9">

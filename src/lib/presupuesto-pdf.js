@@ -1,217 +1,131 @@
-// Documento PDF de un presupuesto (A4) con la jerarquía de capítulos y partidas,
-// el logo de la empresa emisora y una marca de agua de fondo.
+// Documento PDF de un presupuesto (A4) con el membrete de la empresa y la
+// jerarquía de capítulos y partidas.
 import { jsPDF } from 'jspdf';
 import { arbolDe, cantidadPartida, esCapitulo, importeNodo, medicionTotal } from '@/lib/presto-arbol';
+import { cargarMembrete, datosCliente, fdate } from '@/lib/pdf-marca';
 import {
-  AZUL, AZUL_OSCURO, cabeceraDocumento, cajaDatos, cargarImagen,
-  datosCliente, datosEmpresa, decorarPaginas, euros, fdate,
-} from '@/lib/pdf-marca';
+  FIN, GRIS, LIMITE, M, NARANJA, cabeceraTabla, datos, dibujarPagina, importe, linea,
+  nuevaPagina, partir, pies, recuadroFirma, texto, titulo, totales,
+} from '@/lib/pdf-membrete';
 
-const W = 210;
-const H = 297;
-const M = 15;
-const derecha = W - M;
-const LIMITE = 262; // último milímetro útil antes del pie de página
+const COL = { uds: 139, precio: 160, dto: 177 };
+const COLUMNAS = [['UDS.', COL.uds], ['PRECIO', COL.precio], ['DTO.', COL.dto], ['SUBTOTAL', FIN]];
+const ANCHO_NOMBRE = 108;
 
-const dimensiones = (m) =>
-  [m.unidades, m.longitud, m.ancho, m.alto].map(v => (v === '' || v === undefined ? 1 : v)).join(' × ');
+const medidas = (m) => [m.unidades, m.longitud, m.ancho, m.alto].map(v => (v === '' || v === undefined ? 1 : v));
+
+// Una única medición sin etiqueta ni dimensiones ya se ve en la columna de unidades.
+const conDetalle = (meds) =>
+  meds.length > 1 || meds.some(m => m.etiqueta || medidas(m).slice(1).some(v => Number(v) !== 1));
 
 export async function buildPresupuestoPDF({ presupuesto, client, empresa }) {
   const p = presupuesto || {};
-  const logo = await cargarImagen(empresa?.logo_url);
+  const membrete = await cargarMembrete(empresa);
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-  let y = 0;
+  dibujarPagina(doc, membrete);
 
-  cabeceraDocumento(doc, {
-    titulo: 'PRESUPUESTO',
-    empresa,
-    logo,
-    meta: [
-      ['Nº', p.numero || '—'],
-      ['Fecha', fdate(p.fecha)],
-      p.fecha_validez ? ['Válido hasta', fdate(p.fecha_validez)] : null,
-    ].filter(Boolean),
-    W, M,
-  });
+  let y = titulo(doc, 'PRESUPUESTO DE TRABAJO', p.titulo);
+  y = datos(doc, y, 'DATOS DE PRESUPUESTO DE TRABAJO', [
+    ['Número', p.numero || '—'],
+    ['Fecha', fdate(p.fecha)],
+    p.fecha_validez && ['Válido hasta', fdate(p.fecha_validez)],
+    p.created_by_name && ['Creado por', p.created_by_name],
+  ], datosCliente(client, p.cliente_nombre));
 
-  // ── Emisor y cliente ────────────────────────────────────────────
-  y = 43;
-  const altoEmisor = cajaDatos(doc, { x: M, y, w: 87, titulo: 'EMISOR', lineas: datosEmpresa(empresa) });
-  const altoCliente = cajaDatos(doc, { x: derecha - 87, y, w: 87, titulo: 'CLIENTE', lineas: datosCliente(client) });
-  y += Math.max(altoEmisor, altoCliente) + 5;
+  const hueco = (alto, enTabla = true) => {
+    if (y + alto <= LIMITE) return;
+    y = nuevaPagina(doc, membrete);
+    if (enTabla) y = cabeceraTabla(doc, y, COLUMNAS);
+  };
 
-  // ── Objeto del presupuesto ──────────────────────────────────────
-  const objeto = doc.splitTextToSize(p.titulo || 'Sin título', 108);
-  const altoObjeto = Math.max(13 + objeto.length * 4.8, 27);
-  doc.setFillColor(...AZUL_OSCURO);
-  doc.roundedRect(M, y, W - M * 2, altoObjeto, 2, 2, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.setTextColor(199, 210, 254);
-  doc.text('OBJETO DEL PRESUPUESTO', M + 5, y + 6.5);
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(10);
-  doc.setTextColor(255, 255, 255);
-  doc.text(objeto, M + 5, y + 13);
-
-  let yd = y + 7;
-  [['Técnico', p.created_by_name || '—'], ['Estado', p.status || 'borrador']].forEach(([etq, val]) => {
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(6.5);
-    doc.setTextColor(165, 180, 252);
-    doc.text(String(etq).toUpperCase(), derecha - 5, yd, { align: 'right' });
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9);
-    doc.setTextColor(255, 255, 255);
-    doc.text(String(val), derecha - 5, yd + 4, { align: 'right' });
-    yd += 9;
-  });
-  y += altoObjeto + 7;
-
-  // ── Tabla de conceptos ──────────────────────────────────────────
-  const cabeceraTabla = () => {
-    doc.setFillColor(...AZUL);
-    doc.rect(M, y - 5.5, W - M * 2, 8, 'F');
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8);
-    doc.setTextColor(255, 255, 255);
-    doc.text('CONCEPTO', M + 3, y);
-    doc.text('UD', 132, y, { align: 'right' });
-    doc.text('CANT.', 150, y, { align: 'right' });
-    doc.text('PRECIO', 172, y, { align: 'right' });
-    doc.text('IMPORTE', derecha - 3, y, { align: 'right' });
+  // ── Capítulos y partidas ────────────────────────────────────────
+  const capitulo = (n, x) => {
+    const nombre = partir(doc, (n.resumen || n.codigo || '').toUpperCase(), 180 - x, 10, true);
+    hueco(nombre.length * 4.5 + 16);
+    nombre.forEach((t) => { texto(doc, t, x, y, { tam: 10, negrita: true, color: NARANJA }); y += 4.5; });
+    texto(doc, `Subtotal: ${importe(importeNodo(n))}`, x, y, { tam: 9, negrita: true });
+    linea(doc, M, y + 2, FIN, y + 2);
     y += 6.5;
   };
 
-  const saltoPagina = (alto) => {
-    if (y + alto > LIMITE) {
-      doc.addPage();
-      y = 22;
-      cabeceraTabla();
-    }
-  };
+  const partida = (n, x) => {
+    const ancho = ANCHO_NOMBRE - (x - M);
+    const nombre = partir(doc, n.resumen || n.codigo || '', ancho, 9.5);
+    const detalle = n.texto ? partir(doc, n.texto, ancho, 9) : [];
+    const meds = n.mediciones || [];
+    hueco(nombre.length * 4.2 + Math.min(detalle.length, 2) * 4);
 
-  cabeceraTabla();
-  let fila = 0;
+    const unidad = n.unidad && n.unidad !== 'ud' ? ` ${n.unidad}` : '';
+    texto(doc, `${importe(cantidadPartida(n))}${unidad}`, COL.uds, y, { al: 'right' });
+    texto(doc, importe(n.precio), COL.precio, y, { al: 'right' });
+    texto(doc, `${importe(n.descuento)}%`, COL.dto, y, { al: 'right' });
+    texto(doc, importe(importeNodo(n)), FIN, y, { al: 'right' });
+    nombre.forEach((t) => { texto(doc, t, x, y, { tam: 9.5 }); y += 4.2; });
+    detalle.forEach((t) => { hueco(4); texto(doc, t, x, y, { color: GRIS }); y += 4; });
 
-  const emitir = (nodos, profundidad) => {
-    nodos.forEach((n) => {
-      const sangria = M + 3 + profundidad * 5;
-
-      if (esCapitulo(n)) {
-        saltoPagina(9);
-        doc.setFillColor(238, 242, 255);
-        doc.rect(M, y - 4.8, W - M * 2, 7, 'F');
-        doc.setDrawColor(...AZUL);
-        doc.setLineWidth(0.6);
-        doc.line(M, y - 4.8, M, y + 2.2);
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(9.5);
-        doc.setTextColor(49, 46, 129);
-        doc.text(doc.splitTextToSize(`${n.codigo || ''}  ${n.resumen || ''}`, 108), sangria, y);
-        doc.setTextColor(...AZUL);
-        doc.text(euros(importeNodo(n)), derecha - 3, y, { align: 'right' });
-        y += 7.5;
-        if ((n.hijos || []).length) emitir(n.hijos, profundidad + 1);
-        return;
-      }
-
-      const texto = doc.splitTextToSize(`${n.codigo || ''}  ${n.resumen || ''}`, 104);
-      const alto = texto.length * 4.5 + 3;
-      saltoPagina(alto + (n.mediciones || []).length * 3.6);
-
-      fila += 1;
-      if (fila % 2 === 0) {
-        doc.setFillColor(249, 250, 252);
-        doc.rect(M, y - 4.3, W - M * 2, alto, 'F');
-      }
-
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(9);
-      doc.setTextColor(30, 41, 59);
-      doc.text(texto, sangria, y);
-      doc.setTextColor(100, 116, 139);
-      doc.text(n.unidad || 'ud', 132, y, { align: 'right' });
-      doc.text(String(cantidadPartida(n)), 150, y, { align: 'right' });
-      doc.text(euros(n.precio), 172, y, { align: 'right' });
-      doc.setFont('helvetica', 'bold');
-      doc.setTextColor(30, 41, 59);
-      doc.text(euros(importeNodo(n)), derecha - 3, y, { align: 'right' });
-      doc.setFont('helvetica', 'normal');
-      y += texto.length * 4.5;
-
-      // Líneas de medición (etiqueta, unidades, longitud, ancho, alto)
-      (n.mediciones || []).forEach((m) => {
-        saltoPagina(4);
-        doc.setFontSize(7.5);
-        doc.setTextColor(148, 163, 184);
-        doc.text(`${m.etiqueta ? `${m.etiqueta}: ` : ''}${dimensiones(m)}`, sangria + 4, y);
-        doc.text(String(medicionTotal(m)), 150, y, { align: 'right' });
+    if (conDetalle(meds)) {
+      meds.forEach((m) => {
+        hueco(3.6);
+        texto(doc, `${m.etiqueta ? `${m.etiqueta}: ` : ''}${medidas(m).join(' × ')}`, x + 3, y, { tam: 7.5, color: GRIS });
+        texto(doc, importe(medicionTotal(m)), COL.uds, y, { tam: 7.5, color: GRIS, al: 'right' });
         y += 3.6;
       });
-
-      y += 2;
-      doc.setDrawColor(241, 245, 249);
-      doc.setLineWidth(0.2);
-      doc.line(M, y - 1.6, derecha, y - 1.6);
-    });
+    }
+    linea(doc, M, y - 2.2, FIN, y - 2.2);
+    y += 2.4;
   };
 
-  emitir(arbolDe(p), 0);
+  const emitir = (nodos, x) => nodos.forEach((n) => {
+    if (esCapitulo(n)) {
+      capitulo(n, x);
+      emitir(n.hijos || [], x + (n.hijos || []).some(esCapitulo) * 3);
+    } else {
+      partida(n, x);
+    }
+  });
 
-  // ── Totales ─────────────────────────────────────────────────────
-  y += 5;
-  if (y + 40 > LIMITE) { doc.addPage(); y = 22; }
+  y = cabeceraTabla(doc, y, COLUMNAS);
+  emitir(arbolDe(p), M);
 
-  const subtotal = Number(p.subtotal) || 0;
-  const ivaPct = Number(p.iva) || 0;
-  const ivaImporte = subtotal * ivaPct / 100;
-  const total = Number(p.total) || subtotal + ivaImporte;
+  // ── Totales y firma ─────────────────────────────────────────────
+  y += 6;
+  hueco(34, false);
+  const base = Number(p.subtotal) || 0;
+  const iva = Number(p.iva) || 0;
+  const total = Number(p.total) || base * (1 + iva / 100);
+  const cuota = total - base; // así base + IVA cuadra siempre al céntimo con el total
+  y = Math.max(
+    totales(doc, y, {
+      base,
+      filas: [[importe(base), `IVA ${importe(iva)}%`, importe(cuota)]],
+      total,
+    }),
+    recuadroFirma(doc, y, 'Conforme del cliente (firma y fecha)'),
+  );
 
-  const anchoTot = 88;
-  const xTot = derecha - anchoTot;
-  const altoTot = 30;
+  // ── Observaciones y condiciones ─────────────────────────────────
+  const apartado = (encabezado, cuerpo, vinetas) => {
+    const parrafos = String(cuerpo || '').split('\n').map(t => t.trim()).filter(Boolean);
+    if (!parrafos.length) return;
+    const lineas = parrafos.flatMap((t) =>
+      partir(doc, t.replace(/^[•\-–]\s*/, vinetas ? '' : '$&'), 190).map((l, i) => ({ l, vineta: vinetas && i === 0 })));
+    // El apartado pasa entero a la página siguiente cuando no cabe en esta.
+    hueco(Math.min(lineas.length * 4.2 + 8, LIMITE - 40), false);
+    texto(doc, encabezado, M, y, { tam: 9.5, negrita: true });
+    linea(doc, M, y + 2, FIN, y + 2);
+    y += 7;
+    lineas.forEach(({ l, vineta }) => {
+      hueco(4, false);
+      if (vineta) texto(doc, '•', M + 1, y);
+      texto(doc, l, M + (vinetas ? 4 : 0), y);
+      y += 4.2;
+    });
+    y += 5;
+  };
+  apartado('Observaciones', p.observaciones, false);
+  apartado('Información del presupuesto', empresa?.condiciones_presupuesto, true);
 
-  doc.setFillColor(248, 250, 252);
-  doc.setDrawColor(226, 232, 240);
-  doc.setLineWidth(0.2);
-  doc.roundedRect(xTot, y, anchoTot, altoTot, 2, 2, 'FD');
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9.5);
-  doc.setTextColor(100, 116, 139);
-  doc.text('Base imponible', xTot + 5, y + 7);
-  doc.text(euros(subtotal), derecha - 5, y + 7, { align: 'right' });
-  doc.text(`IVA ${ivaPct} %`, xTot + 5, y + 13.5);
-  doc.text(euros(ivaImporte), derecha - 5, y + 13.5, { align: 'right' });
-  doc.setFillColor(...AZUL);
-  doc.roundedRect(xTot, y + 18, anchoTot, 12, 2, 2, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(12);
-  doc.setTextColor(255, 255, 255);
-  doc.text('TOTAL', xTot + 5, y + 25.5);
-  doc.text(euros(total), derecha - 5, y + 25.5, { align: 'right' });
-  y += altoTot + 8;
-
-  // ── Observaciones ───────────────────────────────────────────────
-  if (p.observaciones) {
-    const texto = doc.splitTextToSize(p.observaciones, W - M * 2 - 10);
-    const alto = 15 + texto.length * 4.4;
-    if (y + alto > LIMITE) { doc.addPage(); y = 22; }
-    doc.setFillColor(248, 250, 252);
-    doc.setDrawColor(226, 232, 240);
-    doc.roundedRect(M, y, W - M * 2, alto, 2, 2, 'FD');
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.5);
-    doc.setTextColor(...AZUL);
-    doc.text('OBSERVACIONES', M + 5, y + 6.5);
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9);
-    doc.setTextColor(51, 65, 85);
-    doc.text(texto, M + 5, y + 13);
-  }
-
-  decorarPaginas(doc, { logo, textoMarca: empresa?.name || empresa?.company_name, empresa, W, H, M });
-
+  pies(doc, { textos: [empresa?.aviso_legal], referencia: `${p.numero || 'Borrador'} (${fdate(p.fecha)})` });
   return doc;
 }
 

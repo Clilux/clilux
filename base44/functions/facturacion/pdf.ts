@@ -1,194 +1,127 @@
 import { jsPDF } from 'npm:jspdf@4.0.0';
+import {
+  FIN, LIMITE, M, NARANJA, cabeceraTabla, cargarImagen, datos, dibujarPagina, importe, linea,
+  nuevaPagina, opacidad, partir, pies, texto, titulo, totales,
+} from './membrete.ts';
 
-const AZUL: [number, number, number] = [30, 64, 175];
-const GRIS: [number, number, number] = [100, 116, 139];
-const TEXTO: [number, number, number] = [30, 41, 59];
-const W = 210;
-const M = 16;
-const FIN = W - M;
-
-const importe = (n: any) => {
-  const [e, d] = Math.abs(Number(n) || 0).toFixed(2).split('.');
-  return `${Number(n) < 0 ? '-' : ''}${e.replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${d}`;
-};
-const euros = (n: any) => `${importe(n)} €`;
-const numero = (n: any) => String(Number(n) || 0).replace('.', ',');
 const fecha = (f: any) => (f ? String(f).slice(0, 10).split('-').reverse().join('/') : '');
+const numero = (n: any) => String(Number(n) || 0).replace('.', ',');
 
 const FORMAS: Record<string, string> = {
   contado: 'Contado', transferencia: 'Transferencia bancaria', tarjeta: 'Tarjeta', domiciliado: 'Domiciliación bancaria',
   confirming: 'Confirming', pagare: 'Pagaré', financiado: 'Financiado',
 };
 
-async function cargarLogo(url: string) {
-  if (!url) return null;
-  try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
-    const tipo = res.headers.get('content-type') || '';
-    if (!res.ok || !/png|jpe?g/.test(tipo)) return null;
-    return { bytes: new Uint8Array(await res.arrayBuffer()), formato: tipo.includes('png') ? 'PNG' : 'JPEG' };
-  } catch {
-    return null; // sin logo la factura sigue siendo válida
-  }
-}
+const localidad = (d: any) => [d.codigo_postal, d.ciudad, d.provincia !== d.ciudad && d.provincia].filter(Boolean).join(', ');
 
-/** Factura en PDF (A4). Los borradores salen marcados y sin número. */
-export async function facturaPDF(f: any, emisor: any, cliente: any, logoUrl: string) {
-  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+const COL = { uds: 128, precio: 148, dto: 163, iva: 177 };
+const COLUMNAS: [string, number][] = [
+  ['UDS.', COL.uds], ['PRECIO', COL.precio], ['DTO.', COL.dto], ['IVA', COL.iva], ['SUBTOTAL', FIN],
+];
+
+/**
+ * Factura en PDF (A4). Los borradores salen marcados y sin número.
+ * Los datos fiscales son los guardados al emitir; de la ficha de empresa solo
+ * salen el logo, el fondo y los textos del membrete.
+ */
+export async function facturaPDF(f: any, emisor: any, cliente: any, empresa: any) {
+  const doc: any = new jsPDF({ unit: 'mm', format: 'a4' });
   const borrador = f.status === 'borrador';
   const rectificativa = f.tipo === 'rectificativa';
-  const texto = (t: string, x: number, y: number, o: any = {}) => {
-    doc.setFont('helvetica', o.negrita ? 'bold' : 'normal');
-    doc.setFontSize(o.tam || 9);
-    doc.setTextColor(...((o.color || TEXTO) as [number, number, number]));
-    doc.text(t, x, y, { align: o.al || 'left' });
+  const [logo, fondo] = await Promise.all([
+    cargarImagen(doc, empresa.logo_url), cargarImagen(doc, empresa.fondo_documentos_url),
+  ]);
+  const membrete = {
+    logo,
+    fondo,
+    empresa: {
+      nombre: emisor.nombre || '', cif: emisor.nif ? `NIF: ${emisor.nif}` : '', direccion: emisor.direccion, localidad: localidad(emisor),
+      acreditacion: empresa.acreditacion, email: emisor.email, web: empresa.web, telefono: emisor.telefono,
+    },
   };
+  dibujarPagina(doc, membrete);
 
-  // ── Cabecera ──
-  const logo = await cargarLogo(logoUrl);
-  if (logo) {
-    try {
-      const p = doc.getImageProperties(logo.bytes);
-      const escala = Math.min(45 / p.width, 22 / p.height);
-      doc.addImage(logo.bytes, logo.formato, M, 14, p.width * escala, p.height * escala, undefined, 'FAST');
-    } catch { /* imagen no compatible */ }
-  }
-  texto(rectificativa ? 'FACTURA RECTIFICATIVA' : 'FACTURA', FIN, 20, { al: 'right', tam: 17, negrita: true, color: AZUL });
-  texto(borrador ? 'BORRADOR' : f.numero, FIN, 27, { al: 'right', tam: 12, negrita: true });
-  const meta = [
-    `Fecha de expedición: ${fecha(f.fecha)}`,
-    f.fecha_operacion && f.fecha_operacion !== f.fecha && `Fecha de la operación: ${fecha(f.fecha_operacion)}`,
-    !rectificativa && f.fecha_cobro && `Vencimiento: ${fecha(f.fecha_cobro)}`,
-  ].filter(Boolean) as string[];
-  meta.forEach((t, i) => texto(t, FIN, 33 + i * 4.6, { al: 'right', color: GRIS }));
+  const conIban = !rectificativa && f.forma_pago === 'transferencia' && f.iban;
+  let y = titulo(doc, rectificativa ? 'FACTURA RECTIFICATIVA' : 'FACTURA', borrador ? 'BORRADOR' : f.numero);
+  y = datos(doc, y, 'DATOS DE LA FACTURA', [
+    ['Número', borrador ? 'Borrador' : f.numero],
+    ['Fecha de expedición', fecha(f.fecha)],
+    f.fecha_operacion && f.fecha_operacion !== f.fecha && ['Fecha de la operación', fecha(f.fecha_operacion)],
+    !rectificativa && f.fecha_cobro && ['Vencimiento', fecha(f.fecha_cobro)],
+    !rectificativa && FORMAS[f.forma_pago] && ['Forma de pago', FORMAS[f.forma_pago]],
+    conIban && ['Cuenta (IBAN)', String(f.iban).replace(/\s/g, '').replace(/(.{4})/g, '$1 ').trim()],
+  ], [
+    cliente.nombre || '—', cliente.nif && `NIF: ${cliente.nif}`, cliente.direccion, localidad(cliente),
+    [cliente.telefono, cliente.email].filter(Boolean).join(' · '),
+  ]);
 
-  // ── Emisor y cliente ──
-  const bloque = (titulo: string, d: any, x: number, y: number) => {
-    texto(titulo, x, y, { tam: 7.5, negrita: true, color: AZUL });
-    const filas = [
-      d.nif && `NIF: ${d.nif}`,
-      d.direccion,
-      [d.codigo_postal, d.ciudad, d.provincia && d.provincia !== d.ciudad ? `(${d.provincia})` : ''].filter(Boolean).join(' '),
-      [d.telefono, d.email].filter(Boolean).join(' · '),
-    ].filter(Boolean).flatMap((t) => { doc.setFontSize(9); return doc.splitTextToSize(String(t), 82); });
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(10.5);
-    const nombre = doc.splitTextToSize(d.nombre || '—', 80);
-    nombre.forEach((t: string, i: number) => texto(t, x, y + 6 + i * 4.8, { tam: 10.5, negrita: true }));
-    const y0 = y + 6 + nombre.length * 4.8;
-    filas.forEach((t: string, i: number) => texto(t, x, y0 + i * 4.5, { color: GRIS }));
-    return y0 + filas.length * 4.5;
+  const hueco = (alto: number, enTabla = false) => {
+    if (y + alto <= LIMITE) return;
+    y = nuevaPagina(doc, membrete);
+    if (enTabla) y = cabeceraTabla(doc, y, COLUMNAS);
   };
-  let y = Math.max(bloque('EMISOR', emisor, M, 52), bloque('CLIENTE', cliente, 112, 52)) + 5;
 
   if (rectificativa) {
-    const aviso = doc.splitTextToSize(
-      `Rectifica la factura ${f.rectifica_numero} de fecha ${fecha(f.rectifica_fecha)}. Motivo: ${f.motivo_rectificacion}`, W - M * 2 - 8);
-    doc.setFillColor(239, 246, 255);
-    doc.rect(M, y, W - M * 2, aviso.length * 4.5 + 5, 'F');
-    aviso.forEach((t: string, i: number) => texto(t, M + 4, y + 5.5 + i * 4.5));
-    y += aviso.length * 4.5 + 10;
+    partir(doc, `Rectifica la factura ${f.rectifica_numero} de fecha ${fecha(f.rectifica_fecha)}. Motivo: ${f.motivo_rectificacion}`, FIN - M)
+      .forEach((t) => { texto(doc, t, M, y); y += 4.5; });
+    y += 4;
   }
 
   // ── Líneas ──
-  const COL = { cant: 118, precio: 141, dto: 154, iva: 167 };
-  const cabecera = () => {
-    doc.setFillColor(...AZUL);
-    doc.rect(M, y, W - M * 2, 8, 'F');
-    const c = { tam: 8, negrita: true, color: [255, 255, 255], al: 'right' };
-    texto('CONCEPTO', M + 3, y + 5.3, { ...c, al: 'left' });
-    texto('CANT.', COL.cant, y + 5.3, c);
-    texto('PRECIO', COL.precio, y + 5.3, c);
-    texto('DTO.', COL.dto, y + 5.3, c);
-    texto('IVA', COL.iva, y + 5.3, c);
-    texto('IMPORTE', FIN - 3, y + 5.3, c);
-    y += 13;
-  };
-  const hueco = (alto: number, conCabecera = false) => {
-    if (y + alto <= 272) return;
-    doc.addPage();
-    y = 20;
-    if (conCabecera) cabecera();
-  };
-  cabecera();
+  y = cabeceraTabla(doc, y, COLUMNAS);
   for (const l of f.lineas || []) {
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9);
-    const concepto: string[] = doc.splitTextToSize(l.concepto, 80);
-    concepto.forEach((t, i) => {
-      hueco(6, true);
-      texto(t, M + 3, y);
-      if (i === 0) {
-        texto(`${numero(l.cantidad)} ${l.unidad || ''}`.trim(), COL.cant, y, { al: 'right' });
-        texto(importe(l.precio_unitario), COL.precio, y, { al: 'right' });
-        texto(l.descuento ? `${numero(l.descuento)}%` : '', COL.dto, y, { al: 'right' });
-        texto(f.regimen === 'general' ? `${numero(l.iva)}%` : '—', COL.iva, y, { al: 'right' });
-        texto(euros(l.total), FIN - 3, y, { al: 'right' });
-      }
-      y += 4.4;
-    });
-    doc.setDrawColor(226, 232, 240);
-    doc.line(M, y - 1.2, FIN, y - 1.2);
-    y += 3.6;
+    const concepto = partir(doc, l.concepto, 98, 9.5);
+    hueco(Math.min(concepto.length, 3) * 4.2, true);
+    const unidad = l.unidad && l.unidad !== 'ud' ? ` ${l.unidad}` : '';
+    texto(doc, `${numero(l.cantidad)}${unidad}`, COL.uds, y, { al: 'right' });
+    texto(doc, importe(l.precio_unitario), COL.precio, y, { al: 'right' });
+    texto(doc, `${numero(l.descuento)}%`, COL.dto, y, { al: 'right' });
+    texto(doc, f.regimen === 'general' ? `${numero(l.iva)}%` : '—', COL.iva, y, { al: 'right' });
+    texto(doc, importe(l.total), FIN, y, { al: 'right' });
+    for (const t of concepto) {
+      hueco(4, true);
+      texto(doc, t, M, y, { tam: 9.5 });
+      y += 4.2;
+    }
+    linea(doc, M, y - 2.2, FIN, y - 2.2);
+    y += 2.4;
   }
 
   // ── Totales ──
   const filasIva = f.regimen === 'general' ? f.desglose_iva || [] : [];
-  hueco(18 + filasIva.length * 11);
-  y += 3;
-  const fila = (etiqueta: string, valor: any) => {
-    texto(etiqueta, 125, y, { color: GRIS });
-    texto(euros(valor), FIN - 3, y, { al: 'right' });
-    y += 5.5;
-  };
-  for (const d of filasIva) {
-    fila(`Base imponible ${numero(d.tipo)}%`, d.base);
-    fila(`IVA ${numero(d.tipo)}%`, d.cuota);
-  }
-  if (!filasIva.length) fila('Base imponible', f.subtotal);
-  doc.setFillColor(...AZUL);
-  doc.rect(122, y - 2, FIN - 122, 10, 'F');
-  texto('TOTAL', 125, y + 4.6, { negrita: true, tam: 11, color: [255, 255, 255] });
-  texto(euros(f.total), FIN - 3, y + 4.6, { negrita: true, tam: 12, color: [255, 255, 255], al: 'right' });
-  y += 17;
+  y += 6;
+  hueco(16 + filasIva.length * 5);
+  y = totales(doc, y, {
+    base: f.subtotal,
+    filas: filasIva.map((d: any) => [importe(d.base), `IVA ${importe(d.tipo)}%`, importe(d.cuota)]),
+    total: f.total,
+  }) + 3;
 
-  // ── Menciones, pago y observaciones ──
-  const parrafo = (titulo: string, cuerpo: string) => {
+  // ── Menciones y observaciones ──
+  const parrafo = (encabezado: string, cuerpo: string) => {
     if (!cuerpo) return;
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9);
-    const lineas: string[] = doc.splitTextToSize(cuerpo, W - M * 2);
     hueco(12);
-    texto(titulo, M, y, { tam: 7.5, negrita: true, color: AZUL });
+    texto(doc, encabezado, M, y, { negrita: true, color: NARANJA });
     y += 5;
-    for (const t of lineas) { hueco(5); texto(t, M, y); y += 4.5; }
-    y += 3.5;
+    for (const t of partir(doc, cuerpo, FIN - M)) { hueco(4); texto(doc, t, M, y); y += 4.2; }
+    y += 4;
   };
   if (f.regimen === 'isp') parrafo('IVA', 'Inversión del sujeto pasivo (artículo 84.Uno.2.º f) de la Ley 37/1992, del IVA).');
   if (f.regimen === 'exenta') parrafo('IVA', `Operación exenta de IVA. ${f.mencion_exencion || ''}`);
-  if (!rectificativa) {
-    parrafo('FORMA DE PAGO', [
-      FORMAS[f.forma_pago] || '',
-      f.forma_pago === 'transferencia' && f.iban ? `IBAN: ${String(f.iban).replace(/\s/g, '').replace(/(.{4})/g, '$1 ').trim()}` : '',
-    ].filter(Boolean).join('  ·  '));
-  }
   parrafo('OBSERVACIONES', f.observaciones || '');
 
-  // ── Pie de todas las páginas ──
-  const paginas = doc.getNumberOfPages();
-  for (let i = 1; i <= paginas; i++) {
-    doc.setPage(i);
-    if (borrador) {
+  if (borrador) {
+    for (let i = 1; i <= doc.getNumberOfPages(); i++) {
+      doc.setPage(i);
+      opacidad(doc, 0.12);
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(60);
-      doc.setTextColor(226, 232, 240);
-      doc.text('BORRADOR', W / 2, 190, { align: 'center', angle: 35 });
+      doc.setFontSize(80);
+      doc.setTextColor(0, 0, 0);
+      doc.text('BORRADOR', 60, 215, { angle: 45 });
+      opacidad(doc, 1);
     }
-    doc.setFontSize(7.5);
-    const pie: string[] = doc.splitTextToSize(f.pie || '', W - M * 2 - 25).slice(0, 2);
-    pie.forEach((t, k) => texto(t, M, 284 + k * 3.6, { tam: 7.5, color: GRIS }));
-    texto(`${borrador ? 'Borrador' : f.numero} · ${i}/${paginas}`, FIN, 284, { tam: 7.5, color: GRIS, al: 'right' });
   }
+  pies(doc, { textos: [f.pie, empresa.aviso_legal], referencia: borrador ? 'Borrador' : `${f.numero} (${fecha(f.fecha)})` });
 
   // jsPDF devuelve "data:application/pdf;...;base64,XXXX"
   return doc.output('datauristring').split('base64,')[1];

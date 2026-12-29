@@ -12,8 +12,7 @@ import { ChevronLeft, Plus, Trash2, Save, FileDown, Send, PenLine, Loader2, Sear
 import { toast } from 'sonner';
 import { puedeVerEconomia } from '@/lib/permisos-trabajador';
 import { format } from 'date-fns';
-import { buildAlbaranPDF, imagenADataURL } from '@/lib/albaran-pdf';
-import { cargarImagen } from '@/lib/pdf-marca';
+import { buildAlbaranPDF } from '@/lib/albaran-pdf';
 import SignaturePad from './SignaturePad';
 
 const UNIDADES = ['ud', 'h', 'kg', 'm', 'm²', 'm³', 'l', 'mes'];
@@ -286,15 +285,11 @@ export default function AlbaranTrabajoForm({
   const generarPDF = async () => {
     setGenerating(true);
     try {
-      const firmaDataUrl = await imagenADataURL(form.firma_url);
-      const logo = await cargarImagen(empresa?.logo_url);
-      const doc = buildAlbaranPDF({
+      const doc = await buildAlbaranPDF({
         albaran: { ...form, tecnico_nombre: tecnicoDoc },
         lineas: totales.lineas,
         hideRates,
-        firmaDataUrl,
         empresa,
-        logo,
       });
       const file = new File([doc.output('blob')], `albaran_${form.numero || 'borrador'}.pdf`, { type: 'application/pdf' });
       const { file_url } = await base44.integrations.Core.UploadPublicFile({ file });
@@ -317,15 +312,11 @@ export default function AlbaranTrabajoForm({
       if (!docUrl) {
         // generar PDF si no existe
         setGenerating(true);
-        const firmaDataUrl = await imagenADataURL(form.firma_url);
-        const logo = await cargarImagen(empresa?.logo_url);
-        const doc = buildAlbaranPDF({
+        const doc = await buildAlbaranPDF({
           albaran: { ...form, tecnico_nombre: tecnicoDoc },
           lineas: totales.lineas,
           hideRates,
-          firmaDataUrl,
           empresa,
-          logo,
         });
         const file = new File([doc.output('blob')], `albaran_${form.numero || 'borrador'}.pdf`, { type: 'application/pdf' });
         const up = await base44.integrations.Core.UploadPublicFile({ file });

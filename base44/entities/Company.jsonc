@@ -46,6 +46,22 @@
       "type": "string",
       "description": "Logo de la empresa"
     },
+    "fondo_documentos_url": {
+      "type": "string",
+      "description": "Imagen A4 de fondo de los presupuestos, albaranes y facturas en PDF"
+    },
+    "acreditacion": {
+      "type": "string",
+      "description": "Texto de acreditaci\u00f3n del membrete (ej. 'Empresa Autorizada RITE')"
+    },
+    "condiciones_presupuesto": {
+      "type": "string",
+      "description": "Condiciones que se imprimen al final de cada presupuesto, una por l\u00ednea"
+    },
+    "aviso_legal": {
+      "type": "string",
+      "description": "Texto legal al pie de cada p\u00e1gina de los documentos PDF"
+    },
     "habilitacion_rep": {
       "type": "string",
       "enum": [
