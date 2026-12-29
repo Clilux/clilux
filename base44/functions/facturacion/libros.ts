@@ -34,7 +34,7 @@ export async function libros(sr: any, companyId: string, ejercicio: number, peri
   const emitidas = facturas.flatMap((f) => (f.desglose_iva || []).map((d: any) => ({
     id: f.id, fecha: f.fecha, numero: f.numero, tipo_factura: f.tipo_fiscal, rectifica: f.rectifica_numero || '',
     nombre: f.cliente_fiscal?.nombre || f.cliente_nombre, nif: f.cliente_fiscal?.nif || '', regimen: f.regimen,
-    base: d.base, tipo: d.tipo, cuota: d.cuota, total: redondear(d.base + d.cuota),
+    base: d.base, impuesto: d.impuesto || 'IVA', tipo: d.tipo, cuota: d.cuota, total: redondear(d.base + d.cuota),
   })));
 
   const recibida = (d: any, origen: string, nif: string, numero: string, deducible: boolean) => {
@@ -42,7 +42,7 @@ export async function libros(sr: any, companyId: string, ejercicio: number, peri
     const base = redondear(d.subtotal ?? total);
     return {
       id: d.id, fecha: d.fecha, numero, nombre: d.proveedor_nombre || '', nif, origen, deducible,
-      base, tipo: Number(d.iva) || 0, cuota: redondear(total - base), total,
+      base, impuesto: d.impuesto || 'IVA', tipo: Number(d.iva) || 0, cuota: redondear(total - base), total,
       falta: [!numero && 'nº de factura', !nif && 'NIF', !d.proveedor_nombre && 'proveedor'].filter(Boolean).join(', '),
     };
   };
@@ -72,12 +72,22 @@ export async function libros(sr: any, companyId: string, ejercicio: number, peri
   const re = recibidas.filter(enPeriodo);
 
   const suma = (filas: any[], campo: string) => redondear(filas.reduce((s, r) => s + r[campo], 0));
-  const generales = em.filter((r) => r.regimen === 'general');
+  const generales = em.filter((r) => r.regimen === 'general' && r.impuesto === 'IVA');
   const porTipo = [...new Set(generales.map((r) => r.tipo))].sort((a, b) => b - a).map((tipo) => {
     const filas = generales.filter((r) => r.tipo === tipo);
     return { tipo, base: suma(filas, 'base'), cuota: suma(filas, 'cuota') };
   });
-  const deducibles = re.filter((r) => r.deducible && r.cuota);
+  // Otros impuestos (IGIC, IPSI...): se informan aparte porque no van en el 303.
+  const otros = [...new Set([...em, ...re].map((r) => r.impuesto))].filter((i) => i !== 'IVA').map((impuesto) => {
+    const ventas = em.filter((r) => r.impuesto === impuesto);
+    const compras = re.filter((r) => r.impuesto === impuesto);
+    return {
+      impuesto,
+      base_ventas: suma(ventas, 'base'), cuota_ventas: suma(ventas, 'cuota'),
+      base_compras: suma(compras, 'base'), cuota_compras: suma(compras, 'cuota'),
+    };
+  });
+  const deducibles = re.filter((r) => r.deducible && r.cuota && r.impuesto === 'IVA');
   const repercutido = suma(generales, 'cuota');
   const soportado = suma(deducibles, 'cuota');
 
@@ -86,6 +96,7 @@ export async function libros(sr: any, companyId: string, ejercicio: number, peri
     recibidas: re,
     resumen: {
       por_tipo: porTipo,
+      otros,
       repercutido,
       isp: suma(em.filter((r) => r.regimen === 'isp'), 'base'),
       exenta: suma(em.filter((r) => r.regimen === 'exenta'), 'base'),

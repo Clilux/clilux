@@ -15,20 +15,6 @@ export const ESTADOS_PARTE = {
   convertido: { label: 'Convertido', color: 'bg-emerald-100 text-emerald-700' },
 };
 
-const siguiente = (prefix, lista = [], largo = 4) => {
-  const year = new Date().getFullYear();
-  const head = `${prefix}-${year}-`;
-  const max = (lista || []).reduce((m, d) => {
-    const n = (d?.numero || '').startsWith(head) ? parseInt(d.numero.slice(head.length), 10) || 0 : 0;
-    return Math.max(m, n);
-  }, 0);
-  return `${head}${String(max + 1).padStart(largo, '0')}`;
-};
-
-export const numeroParte = (partes = []) => siguiente('PART', partes);
-
-export const numeroAlbaran = (albaranes = []) => siguiente('ALB', albaranes);
-
 /** Líneas del parte con el subtotal recalculado. */
 export function lineasConSubtotal(parte) {
   return (parte?.lineas || []).map(l => ({

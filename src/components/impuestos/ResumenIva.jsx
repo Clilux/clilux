@@ -26,6 +26,13 @@ export default function ResumenIva({ resumen: r }) {
         {!!r.exenta && <Fila label="Ventas exentas" base={r.exenta} />}
         <Fila label="IVA repercutido" cuota={r.repercutido} fuerte />
         <Fila label="Compras y gastos deducibles" base={r.base_soportada} cuota={r.soportado} />
+        {r.otros.length > 0 && <p className="text-sm font-medium text-slate-700 mt-4">Otros impuestos (no van en el 303)</p>}
+        {r.otros.map(o => (
+          <React.Fragment key={o.impuesto}>
+            <Fila label={`${o.impuesto} en ventas`} base={o.base_ventas} cuota={o.cuota_ventas} />
+            <Fila label={`${o.impuesto} en compras y gastos`} base={o.base_compras} cuota={o.cuota_compras} />
+          </React.Fragment>
+        ))}
       </Card>
       <Card className={`p-5 border-0 shadow-sm ${pagar ? 'bg-amber-50' : 'bg-emerald-50'}`}>
         <p className="text-sm text-slate-600">{pagar ? 'IVA a ingresar (estimado)' : 'IVA a tu favor (estimado)'}</p>

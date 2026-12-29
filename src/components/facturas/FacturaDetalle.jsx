@@ -35,7 +35,7 @@ export default function FacturaDetalle({ factura: f, onClose, onEdit, onPDF, onF
       lineas={lineas}
       totales={[
         ['Base imponible', f.subtotal],
-        ...(regimen === 'general' ? desglose.map(d => [`IVA ${d.tipo} %`, d.cuota]) : []),
+        ...(regimen === 'general' ? desglose.map(d => [`${d.impuesto || 'IVA'} ${d.tipo} %`, d.cuota]) : []),
         ['Total', f.total],
       ]}
       pagos={borrador || rectificativa ? null : f.pagos || []}

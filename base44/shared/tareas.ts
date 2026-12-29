@@ -3,6 +3,8 @@
  * analiza una solicitud (correo o texto pegado) y crea la tarea y su presupuesto.
  */
 
+import { siguienteNumero } from './numeracion.ts';
+
 export const SCHEMA = {
   type: 'object',
   properties: {
@@ -39,15 +41,6 @@ export function matchCliente(clientes, nombre) {
     || null;
 }
 
-export function numeroPresupuesto(presupuestos) {
-  const head = `PRES-${new Date().getFullYear()}-`;
-  const max = (presupuestos || []).reduce((m, p) => {
-    const num = (p.numero || '').startsWith(head) ? parseInt(p.numero.slice(head.length), 10) || 0 : 0;
-    return Math.max(m, num);
-  }, 0);
-  return `${head}${String(max + 1).padStart(3, '0')}`;
-}
-
 export function lineasDesde(partidas, titulo) {
   const base = (partidas || []).filter(p => (p.concepto || '').trim()).slice(0, 20);
   const lista = base.length ? base : [{ concepto: titulo, cantidad: 1, unidad: 'ud' }];
@@ -65,8 +58,9 @@ export function lineasDesde(partidas, titulo) {
 /** Crea el presupuesto en estudio de una tarea ya guardada y la marca como en estudio. */
 export async function crearPresupuesto({ base44, tarea, cliente, user }) {
   const presupuestosPage = await base44.entities.Presupuesto.filter({}, { limit: 300 });
+  const empresa = cliente.company_id ? (await base44.entities.Company.filter({ company_id: cliente.company_id }))[0] : null;
   const presupuesto = await base44.entities.Presupuesto.create({
-    numero: numeroPresupuesto(presupuestosPage.items || []),
+    numero: siguienteNumero('presupuesto', presupuestosPage.items || [], empresa),
     titulo: (tarea.titulo || 'Solicitud del cliente').slice(0, 120),
     client_id: cliente.id,
     cliente_nombre: cliente.name,

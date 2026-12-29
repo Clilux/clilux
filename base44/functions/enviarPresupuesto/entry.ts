@@ -91,7 +91,7 @@ export default async function (req) {
       to: destinatario,
       subject: `Presupuesto ${presupuesto.numero || ''} — ${presupuesto.titulo || 'Oferta'}`,
       body: html,
-      attachments: [{ filename: `Presupuesto_${(presupuesto.numero || 'borrador').replace(/\s+/g, '_')}.pdf`, file_url }],
+      attachments: [{ filename: `Presupuesto_${(presupuesto.numero || 'borrador').replace(/[\s/]+/g, '-')}.pdf`, file_url }],
     });
 
     const actualizado = await sr.Presupuesto.update(presupuesto_id, {

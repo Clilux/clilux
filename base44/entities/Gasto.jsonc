@@ -69,6 +69,11 @@
       "type": "number",
       "description": "Importe sin IVA"
     },
+    "impuesto": {
+      "type": "string",
+      "default": "IVA",
+      "description": "Nombre del impuesto incluido en el total"
+    },
     "iva": {
       "type": "number",
       "default": 0,

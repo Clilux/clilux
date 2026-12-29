@@ -1,8 +1,9 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { accesoErp } from '../../shared/erp-acceso.ts';
-import { calcular, ibanValido, normalizarNif, redondear } from './calculo.ts';
+import { guardarAjustes, leerAjustes } from './ajustes.ts';
+import { calcular, normalizarNif, redondear } from './calculo.ts';
 import { datosFacturae, generarFacturae } from './facturae.ts';
-import { Aviso, SERIES, configDe, emitir, estadoCobro } from './emision.ts';
+import { Aviso, configDe, cuentasDe, emitir, estadoCobro } from './emision.ts';
 import { libros } from './libros.ts';
 import { facturaPDF } from './pdf.ts';
 import * as periodicas from './periodicas.ts';
@@ -60,8 +61,14 @@ export default async function (req: Request): Promise<Response> {
           if (otra) throw new Aviso(`${r.origen_numero || 'Este documento'} ya está en ${otra.numero ? `la factura ${otra.numero}` : 'un borrador de factura'}`, 409);
         }
 
+        const iban = normalizarNif(r.iban);
+        if (iban && !cuentasDe(await configDe(sr, cliente.company_id)).some((c: any) => c.iban === iban)) {
+          throw new Aviso('La cuenta de cobro elegida no está en la configuración del ERP');
+        }
+
         const datos: any = {
-          ...calcular(r.lineas, regimen, Number(r.iva ?? 21)),
+          ...calcular(r.lineas, regimen, Number(r.iva ?? 21), r.impuesto),
+          iban,
           client_id: cliente.id,
           cliente_nombre: cliente.name,
           client_email: cliente.email || '',
@@ -179,24 +186,8 @@ export default async function (req: Request): Promise<Response> {
       facturae: async () => generarFacturae(sr, await emitida(), body.datos || {}, acceso.nombre),
 
       // ── Ajustes ─────────────────────────────────────────────────
-      config: async () => configDe(sr, conEmpresa()),
-
-      config_guardar: async () => {
-        const actual = await configDe(sr, conEmpresa());
-        const r = body.record || {};
-        const serie = String(r.serie || SERIES.serie).trim().toUpperCase();
-        const serie_rectificativa = String(r.serie_rectificativa || SERIES.serie_rectificativa).trim().toUpperCase();
-        if (![serie, serie_rectificativa].every((s) => /^[A-Z0-9]{1,10}$/.test(s))) throw new Aviso('Las series solo admiten letras y números (máximo 10)');
-        if (serie === serie_rectificativa) throw new Aviso('Las rectificativas deben llevar una serie distinta');
-        const iban = normalizarNif(r.iban);
-        if (iban && !ibanValido(iban)) throw new Aviso('El IBAN no es correcto');
-        return sr.FacturacionConfig.update(actual.id, {
-          serie, serie_rectificativa, iban,
-          pie: String(r.pie || '').trim(),
-          inicio_ejercicio: Number(r.inicio_ejercicio) || null,
-          inicio_numero: Math.max(0, Math.floor(Number(r.inicio_numero) || 0)),
-        });
-      },
+      ajustes: () => leerAjustes(sr, conEmpresa()),
+      ajustes_guardar: () => guardarAjustes(sr, conEmpresa(), body.record || {}),
 
       // ── Impuestos ───────────────────────────────────────────────
       libros: async () => {
@@ -225,9 +216,10 @@ export default async function (req: Request): Promise<Response> {
         });
         emisor = ficha(empresa);
         cliente = ficha(c);
+        f = { ...f, iban: f.iban || (await configDe(sr, f.company_id)).iban };
       }
       return {
-        nombre: `${f.status === 'borrador' ? 'Borrador_factura' : f.numero}.pdf`,
+        nombre: `${f.status === 'borrador' ? 'Borrador_factura' : f.numero.replace(/\//g, '-')}.pdf`,
         base64: await facturaPDF(f, emisor, cliente, empresa),
       };
     }

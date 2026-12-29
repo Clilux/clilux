@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2 } from 'lucide-react';
 import LineasEditor from '@/components/erp/LineasEditor';
+import SelectorImpuesto from '@/components/erp/SelectorImpuesto';
 import ArbolPresupuesto from '@/components/erp/ArbolPresupuesto';
 import { lineasDesdeArbol, migrarLineasAArbol } from '@/lib/presto-arbol';
 import { subirFotoObra } from '@/lib/obra-uploads';
@@ -25,6 +26,7 @@ const inicial = (tipo, numero) => ({
   factura_nombre: '',
   forma_pago: 'transferencia',
   estado: tipo === 'compra' ? 'pendiente' : 'borrador',
+  impuesto: 'IVA',
   iva: IVA_DEFECTO,
   notas: '',
   lineas: [],
@@ -33,7 +35,7 @@ const inicial = (tipo, numero) => ({
 });
 
 /** Formulario de alta/edición de presupuestos, pedidos y compras. */
-export default function DocumentoErpForm({ tipo, open, onClose, registro, numero, clients = [], proveedores = [], articulos = [], familias = [], tecnicoNombre = '', isSessionTech = false, effectiveEmail = '', onSave }) {
+export default function DocumentoErpForm({ tipo, open, onClose, registro, numero, clients = [], proveedores = [], articulos = [], familias = [], tecnicoNombre = '', isSessionTech = false, effectiveEmail = '', empresa, onSave }) {
   const cfg = DOCS[tipo];
   const esPresupuesto = tipo === 'presupuesto';
   const [form, setForm] = useState(inicial(tipo, numero));
@@ -62,6 +64,7 @@ export default function DocumentoErpForm({ tipo, open, onClose, registro, numero
         ...inicial(tipo, registro.numero || numero),
         ...registro,
         estado: registro.estado || registro.status || (tipo === 'compra' ? 'pendiente' : 'borrador'),
+        impuesto: registro.impuesto || 'IVA',
         iva: registro.iva ?? IVA_DEFECTO,
         lineas: registro.lineas || [],
         arbol: registro.arbol?.length ? registro.arbol : migrarLineasAArbol(registro.lineas || []),
@@ -91,6 +94,7 @@ export default function DocumentoErpForm({ tipo, open, onClose, registro, numero
         fecha: form.fecha,
         lineas: form.lineas.map(l => ({ ...l, unidad: l.unidad || 'ud', cantidad: Number(l.cantidad) || 0, precio_unitario: Number(l.precio_unitario) || 0, descuento: Number(l.descuento) || 0, total: Math.round((Number(l.cantidad) || 0) * (Number(l.precio_unitario) || 0) * (1 - (Number(l.descuento) || 0) / 100) * 100) / 100 })),
         subtotal: t.subtotal,
+        impuesto: form.impuesto,
         iva: Number(form.iva) || 0,
         total: t.total,
       };
@@ -204,8 +208,8 @@ export default function DocumentoErpForm({ tipo, open, onClose, registro, numero
             </div>
 
             <div>
-              <Label>IVA (%)</Label>
-              <Input type="number" min="0" step="0.5" value={form.iva} onChange={e => setForm(p => ({ ...p, iva: e.target.value }))} className="mt-1" />
+              <Label htmlFor="doc-impuesto">Impuesto</Label>
+              <SelectorImpuesto id="doc-impuesto" empresa={empresa} impuesto={form.impuesto} iva={form.iva} onChange={v => setForm(p => ({ ...p, ...v }))} />
             </div>
 
             {tipo === 'compra' && (
@@ -255,6 +259,7 @@ export default function DocumentoErpForm({ tipo, open, onClose, registro, numero
               arbol={form.arbol}
               onChange={cambiarArbol}
               iva={form.iva}
+              impuesto={form.impuesto}
               cliente={partido}
               meta={{ numero: form.numero, titulo: form.titulo, fecha: form.fecha, fecha_validez: form.fecha_validez, observaciones: form.notas }}
               onTitulo={(t) => setForm(p => ({ ...p, titulo: p.titulo || t }))}
@@ -266,6 +271,7 @@ export default function DocumentoErpForm({ tipo, open, onClose, registro, numero
               lineas={form.lineas}
               onChange={l => setForm(p => ({ ...p, lineas: l }))}
               iva={form.iva}
+              impuesto={form.impuesto}
               articulos={articulos}
               familias={familias}
               clienteTarifas={Array.isArray(partido?.tarifas) ? partido.tarifas : []}

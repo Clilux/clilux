@@ -5,13 +5,14 @@ import { Plus, Trash2, Package, Tag } from 'lucide-react';
 import ArticuloPicker from '@/components/erp/ArticuloPicker';
 import TarifasPicker from '@/components/erp/TarifasPicker';
 import { calcTotales, euros, IVA_DEFECTO } from '@/lib/erp-config';
-import { TIPOS_IVA, calcFactura } from '@/lib/facturas';
+import { calcFactura } from '@/lib/facturas';
+import { IVA_GENERAL, claveImpuesto, etiquetaImpuesto, leerClave, opcionesImpuesto } from '@/lib/impuestos';
 
 /**
  * Editor de líneas de un documento ERP (concepto, unidad, cantidad, precio, descuento).
- * Con `regimen` (facturas de venta) cada línea lleva su propio IVA y admite negativos.
+ * Con `regimen` (facturas de venta) cada línea lleva su propio impuesto, a elegir entre `impuestos`, y admite negativos.
  */
-export default function LineasEditor({ lineas = [], onChange, iva = IVA_DEFECTO, regimen, articulos = [], familias = [], clienteTarifas = [] }) {
+export default function LineasEditor({ lineas = [], onChange, iva = IVA_DEFECTO, impuesto = 'IVA', regimen, impuestos = IVA_GENERAL, articulos = [], familias = [], clienteTarifas = [] }) {
   const [picker, setPicker] = useState(false);
   const [tarifasPicker, setTarifasPicker] = useState(false);
 
@@ -99,9 +100,14 @@ export default function LineasEditor({ lineas = [], onChange, iva = IVA_DEFECTO,
             </div>
             {ivaPorLinea && (
               <div>
-                <p className="text-[11px] text-slate-500 mb-0.5">IVA</p>
-                <select aria-label="IVA de la línea" value={l.iva ?? 21} onChange={e => set(i, 'iva', Number(e.target.value))} className="h-8 w-full rounded-md border border-input bg-background px-2 text-sm">
-                  {TIPOS_IVA.map(p => <option key={p} value={p}>{p} %</option>)}
+                <p className="text-[11px] text-slate-500 mb-0.5">Impuesto</p>
+                <select
+                  aria-label="Impuesto de la línea"
+                  value={claveImpuesto(l.impuesto, l.iva ?? 21)}
+                  onChange={e => onChange(lineas.map((x, idx) => (idx === i ? { ...x, ...leerClave(e.target.value) } : x)))}
+                  className="h-8 w-full rounded-md border border-input bg-background px-2 text-sm"
+                >
+                  {opcionesImpuesto(impuestos, l.impuesto, l.iva ?? 21).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
                 </select>
               </div>
             )}
@@ -116,8 +122,8 @@ export default function LineasEditor({ lineas = [], onChange, iva = IVA_DEFECTO,
       <div className="flex flex-wrap justify-end gap-x-6 gap-y-1 pt-1 text-sm md:text-base">
         <span className="text-slate-500">Base: <strong className="text-slate-800">{euros(factura ? factura.base : t.subtotal)}</strong></span>
         {factura
-          ? ivaPorLinea && factura.desglose.map(d => <span key={d.tipo} className="text-slate-500">IVA {d.tipo} %: <strong className="text-slate-800">{euros(d.cuota)}</strong></span>)
-          : <span className="text-slate-500">IVA: <strong className="text-slate-800">{euros(t.iva_importe)}</strong></span>}
+          ? ivaPorLinea && factura.desglose.map(d => <span key={`${d.impuesto}${d.tipo}`} className="text-slate-500">{etiquetaImpuesto(d.impuesto, d.tipo)}: <strong className="text-slate-800">{euros(d.cuota)}</strong></span>)
+          : <span className="text-slate-500">{impuesto}: <strong className="text-slate-800">{euros(t.iva_importe)}</strong></span>}
         <span className="text-slate-500">Total: <strong className="text-indigo-700">{euros(factura ? factura.total : t.total)}</strong></span>
       </div>
 

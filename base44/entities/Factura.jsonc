@@ -89,9 +89,13 @@
             "type": "number",
             "default": 0
           },
+          "impuesto": {
+            "type": "string",
+            "description": "Nombre del impuesto de la l\u00ednea (vac\u00edo = IVA)"
+          },
           "iva": {
             "type": "number",
-            "description": "Tipo de IVA de la l\u00ednea (%)"
+            "description": "Tipo del impuesto de la l\u00ednea (%)"
           },
           "total": {
             "type": "number",
@@ -102,10 +106,14 @@
     },
     "desglose_iva": {
       "type": "array",
-      "description": "Base y cuota por cada tipo de IVA",
+      "description": "Base y cuota por cada impuesto y tipo",
       "items": {
         "type": "object",
         "properties": {
+          "impuesto": {
+            "type": "string",
+            "description": "Nombre del impuesto (vac\u00edo = IVA)"
+          },
           "tipo": {
             "type": "number"
           },

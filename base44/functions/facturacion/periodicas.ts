@@ -1,4 +1,4 @@
-import { TIPOS_IVA, ahoraMadrid, calcular } from './calculo.ts';
+import { ahoraMadrid, calcular, impuestosValidos } from './calculo.ts';
 import { Aviso, configDe, emitir, enExclusiva } from './emision.ts';
 
 /** Facturas periódicas: cuotas que se preparan solas en su fecha. */
@@ -95,7 +95,8 @@ export async function guardar(sr: any, id: string, r: any, companyId: string | n
   const regimen = ['isp', 'exenta'].includes(r.regimen) ? r.regimen : 'general';
   const c = calcular(r.lineas, regimen);
   if (!(c.total > 0)) throw new Aviso('Añade al menos una línea con concepto e importe');
-  if (regimen === 'general' && c.lineas.some((l) => !TIPOS_IVA.includes(l.iva))) throw new Aviso('Revisa el IVA de las líneas');
+  const empresa = (await sr.Company.filter({ company_id: cliente.company_id }))[0];
+  if (regimen === 'general' && !impuestosValidos(c.lineas, empresa)) throw new Aviso('Revisa el impuesto de las líneas');
   const mencion_exencion = String(r.mencion_exencion || '').trim();
   if (regimen === 'exenta' && !mencion_exencion) throw new Aviso('Indica el motivo legal de la exención de IVA');
 

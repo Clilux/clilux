@@ -69,7 +69,7 @@ export function presupuestoToExcel({ presupuesto, client, empresa }) {
 
   filas.push('<tr></tr>');
   filas.push(`<tr>${ancho('Subtotal')}<td colspan="2">${num(p.subtotal)}</td></tr>`);
-  filas.push(`<tr>${ancho(`IVA ${p.iva ?? 21} %`)}<td colspan="2">${num((Number(p.subtotal) || 0) * (Number(p.iva) || 0) / 100)}</td></tr>`);
+  filas.push(`<tr>${ancho(`${p.impuesto || 'IVA'} ${p.iva ?? 21} %`)}<td colspan="2">${num((Number(p.subtotal) || 0) * (Number(p.iva) || 0) / 100)}</td></tr>`);
   filas.push(`<tr>${ancho('TOTAL')}<td colspan="2" style="font-weight:bold">${num(p.total)}</td></tr>`);
 
   return `<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8" />

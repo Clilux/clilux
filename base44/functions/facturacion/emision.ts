@@ -1,4 +1,5 @@
-import { TIPOS_IVA, ahoraMadrid, calcularHuella, calcular, normalizarNif, redondear } from './calculo.ts';
+import { numeracionDe } from '../../shared/numeracion.ts';
+import { ahoraMadrid, calcularHuella, calcular, impuestosValidos, normalizarNif, redondear } from './calculo.ts';
 
 /** Error con mensaje para el usuario. */
 export class Aviso extends Error {
@@ -16,6 +17,10 @@ export async function configDe(sr: any, companyId: string) {
   await sr.FacturacionConfig.create({ company_id: companyId, ...SERIES, bloqueo_hasta: 0 });
   return leer();
 }
+
+/** Cuentas de cobro que se pueden elegir al facturar. */
+export const cuentasDe = (config: any) =>
+  (config.cuentas?.length ? config.cuentas : config.iban ? [{ nombre: 'Cuenta principal', iban: config.iban }] : []);
 
 /** Solo una emisión a la vez por empresa: así no se repiten ni saltan números. */
 export async function enExclusiva(sr: any, configId: string, tarea: () => Promise<any>) {
@@ -81,9 +86,6 @@ export async function emitir(sr: any, id: string, companyId: string) {
 
     const c = calcular(f.lineas, f.regimen, f.iva);
     if (!c.lineas.length || !c.total) throw new Aviso('La factura no tiene importe');
-    if (f.regimen === 'general' && c.lineas.some((l) => !TIPOS_IVA.includes(l.iva))) {
-      throw new Aviso('Revisa el IVA de las líneas: solo se admite 21, 10 o 4 %. Para operaciones sin IVA elige el tipo de operación que corresponda.');
-    }
     if (f.regimen === 'exenta' && !String(f.mencion_exencion || '').trim()) {
       throw new Aviso('Indica el motivo legal de la exención de IVA');
     }
@@ -101,6 +103,14 @@ export async function emitir(sr: any, id: string, companyId: string) {
         throw new Aviso('El abono supera el importe de la factura original');
       }
     }
+    // Una rectificativa puede llevar los impuestos de su original aunque ya no estén en la configuración.
+    const deOriginal = (original?.desglose_iva || []).map((d: any) => ({ nombre: d.impuesto || 'IVA', porcentaje: d.tipo }));
+    if (f.regimen === 'general' && !impuestosValidos(c.lineas, empresa, deOriginal)) {
+      throw new Aviso('Revisa el impuesto de las líneas: solo se admite IVA al 21, 10 o 4 % y los que añadas en la configuración del ERP. Para operaciones sin IVA elige el tipo de operación que corresponda.');
+    }
+    if (!rectificativa && f.iban && !cuentasDe(config).some((x: any) => x.iban === f.iban)) {
+      throw new Aviso('La cuenta de cobro elegida ya no está en la configuración del ERP. Edita la factura y elige otra.');
+    }
 
     const serie = rectificativa ? config.serie_rectificativa : config.serie;
     const ejercicio = Number(f.fecha.slice(0, 4));
@@ -113,7 +123,7 @@ export async function emitir(sr: any, id: string, companyId: string) {
     }
     const inicio = !rectificativa && Number(config.inicio_ejercicio) === ejercicio ? Number(config.inicio_numero) || 0 : 0;
     const secuencia = Math.max(ultima?.secuencia || 0, inicio) + 1;
-    const numero = `${serie}-${ejercicio}-${String(secuencia).padStart(3, '0')}`;
+    const numero = [serie, ejercicio, String(secuencia).padStart(3, '0')].join(numeracionDe(empresa).separador);
     const tipo_fiscal = rectificativa ? (f.motivo_tipo === 'devolucion' ? 'R1' : 'R4') : 'F1';
     const huella_anterior = previa?.huella || '';
 
@@ -122,7 +132,7 @@ export async function emitir(sr: any, id: string, companyId: string) {
       numero, serie, ejercicio, secuencia, tipo_fiscal, emisor, cliente_fiscal,
       cliente_nombre: cliente_fiscal.nombre,
       client_email: cliente_fiscal.email,
-      iban: config.iban || '',
+      iban: f.iban || config.iban || '',
       pie: config.pie || '',
       orden_registro: (previa?.orden_registro || 0) + 1,
       emitida_en: momento,

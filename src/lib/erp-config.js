@@ -153,16 +153,6 @@ export function calcTotales(lineas = [], iva = IVA_DEFECTO) {
   };
 }
 
-// Siguiente número de documento: PRES-2026-003
-export function siguienteNumero(prefix, lista = []) {
-  const year = new Date().getFullYear();
-  const head = `${prefix}-${year}-`;
-  const max = lista
-    .map(d => (d.numero || '').startsWith(head) ? parseInt(d.numero.slice(head.length), 10) || 0 : 0)
-    .reduce((a, b) => Math.max(a, b), 0);
-  return `${head}${String(max + 1).padStart(3, '0')}`;
-}
-
 export function euros(n) {
   if (n === null || n === undefined || n === '') return '—';
   return `${Number(n).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;

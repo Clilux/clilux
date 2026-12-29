@@ -18,7 +18,7 @@ import { GASTOS, estadoCompra, resumenCompras, sumaPagos } from '@/lib/finanzas'
 
 /** Gastos de la empresa que no son material: nóminas, seguros, recibos, comidas... */
 export default function ErpGastos() {
-  const { erp, clients, isLoading, saveDocumento, deleteDocumento, effectiveName, myTechRecord } = useErpData();
+  const { erp, clients, empresa, isLoading, saveDocumento, deleteDocumento, effectiveName, myTechRecord } = useErpData();
   const [search, setSearch] = useState('');
   const [categoria, setCategoria] = useState('all');
   const [periodo, setPeriodo] = useState(SIN_PERIODO);
@@ -132,7 +132,7 @@ export default function ErpGastos() {
         />
       )}
       {editando && (
-        <GastoForm gasto={editando.id ? editando : null} onClose={() => setEditando(null)} onSave={guardar} />
+        <GastoForm gasto={editando.id ? editando : null} empresa={empresa} onClose={() => setEditando(null)} onSave={guardar} />
       )}
       {pagando && (
         <RegistrarPagoModal

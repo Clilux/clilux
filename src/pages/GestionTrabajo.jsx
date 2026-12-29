@@ -193,7 +193,7 @@ export default function GestionTrabajo() {
             prefill={prefill}
             clients={clients}
             obras={obras}
-            existingCount={formTipo === 'parte' ? partes.length : albaranesDoc.length}
+            existentes={formTipo === 'parte' ? partes : albaranesDoc}
             isSessionTech={isSessionTech}
             effectiveEmail={effEmail}
             techRecord={techRecord}

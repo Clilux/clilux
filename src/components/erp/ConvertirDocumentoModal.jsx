@@ -5,12 +5,14 @@ import { Badge } from "@/components/ui/badge";
 import { Loader2, ArrowRightLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { useErpData } from '@/hooks/useErpData';
-import { CONVERSIONES, TIPOS_DOC, normalizar, payloadDestino, siguienteNumeroDoc } from '@/lib/documentos-erp';
+import { CONVERSIONES, TIPOS_DOC, normalizar, payloadDestino } from '@/lib/documentos-erp';
+import { siguienteNumero } from '@/lib/numeracion';
+import { esParte } from '@/lib/partes';
 import { calcTotales, euros } from '@/lib/erp-config';
 
 /** Crea un documento a partir de otro (albarán ↔ presupuesto, pedido ↔ compra). */
 export default function ConvertirDocumentoModal({ open, onClose, origenTipo, origen, onConvertido, solo }) {
-  const { erp, saveDocumento, effectiveEmail, myTechRecord } = useErpData();
+  const { erp, empresa, saveDocumento, effectiveEmail, myTechRecord } = useErpData();
   const [destino, setDestino] = useState('');
   const [creando, setCreando] = useState(false);
 
@@ -22,7 +24,9 @@ export default function ConvertirDocumentoModal({ open, onClose, origenTipo, ori
 
   const o = normalizar(origen, origenTipo);
   const cfg = TIPOS_DOC[destino];
-  const numero = cfg ? siguienteNumeroDoc(destino, erp[cfg.lista] || []) : '';
+  // Los partes comparten lista con los albaranes, pero llevan su propia cuenta.
+  const numeroDe = (t) => siguienteNumero(t, (erp[TIPOS_DOC[t].lista] || []).filter(d => !esParte(d)), empresa);
+  const numero = cfg ? numeroDe(destino) : '';
   const total = cfg ? calcTotales(o.lineas, o.iva).total : 0;
 
   const crear = async () => {
@@ -79,7 +83,7 @@ export default function ConvertirDocumentoModal({ open, onClose, origenTipo, ori
                     <div>
                       <p className="font-medium text-slate-800">Crear {TIPOS_DOC[t].label.toLowerCase()}</p>
                       <p className="text-xs text-slate-500">
-                        {t === 'factura' ? 'En borrador, para revisarla antes de emitir' : `Nº ${siguienteNumeroDoc(t, erp[TIPOS_DOC[t].lista] || [])} · mismas líneas y totales`}
+                        {t === 'factura' ? 'En borrador, para revisarla antes de emitir' : `Nº ${numeroDe(t)} · mismas líneas y totales`}
                       </p>
                     </div>
                     <Badge variant="secondary" className="text-xs">{TIPOS_DOC[t].plural}</Badge>

@@ -94,6 +94,11 @@
     "subtotal": {
       "type": "number"
     },
+    "impuesto": {
+      "type": "string",
+      "default": "IVA",
+      "description": "Nombre del impuesto aplicado"
+    },
     "iva": {
       "type": "number",
       "default": 21

@@ -55,10 +55,13 @@ export async function facturaPDF(f: any, emisor: any, cliente: any, empresa: any
     [cliente.telefono, cliente.email].filter(Boolean).join(' · '),
   ]);
 
+  const soloIva = (f.lineas || []).every((l: any) => (l.impuesto || 'IVA') === 'IVA');
+  const columnas = COLUMNAS.map(([t, x]): [string, number] => [t === 'IVA' && !soloIva ? 'IMP.' : t, x]);
+
   const hueco = (alto: number, enTabla = false) => {
     if (y + alto <= LIMITE) return;
     y = nuevaPagina(doc, membrete);
-    if (enTabla) y = cabeceraTabla(doc, y, COLUMNAS);
+    if (enTabla) y = cabeceraTabla(doc, y, columnas);
   };
 
   if (rectificativa) {
@@ -68,7 +71,7 @@ export async function facturaPDF(f: any, emisor: any, cliente: any, empresa: any
   }
 
   // ── Líneas ──
-  y = cabeceraTabla(doc, y, COLUMNAS);
+  y = cabeceraTabla(doc, y, columnas);
   for (const l of f.lineas || []) {
     const concepto = partir(doc, l.concepto, 98, 9.5);
     hueco(Math.min(concepto.length, 3) * 4.2, true);
@@ -93,7 +96,7 @@ export async function facturaPDF(f: any, emisor: any, cliente: any, empresa: any
   hueco(16 + filasIva.length * 5);
   y = totales(doc, y, {
     base: f.subtotal,
-    filas: filasIva.map((d: any) => [importe(d.base), `IVA ${importe(d.tipo)}%`, importe(d.cuota)]),
+    filas: filasIva.map((d: any) => [importe(d.base), `${d.impuesto || 'IVA'} ${importe(d.tipo)}%`, importe(d.cuota)]),
     total: f.total,
   }) + 3;
 

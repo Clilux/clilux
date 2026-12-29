@@ -16,7 +16,7 @@ import { euros } from '@/lib/erp-config';
 const fecha = (f) => f.split('-').reverse().join('/');
 const IMPORTES = [
   { label: 'Base', num: true, valor: f => euros(f.base) },
-  { label: 'IVA', num: true, valor: f => `${f.tipo} %` },
+  { label: 'Impuesto', num: true, valor: f => `${f.impuesto} ${f.tipo} %` },
   { label: 'Cuota', num: true, valor: f => euros(f.cuota) },
   { label: 'Total', num: true, valor: f => euros(f.total) },
 ];

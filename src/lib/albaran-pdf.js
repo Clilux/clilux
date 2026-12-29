@@ -2,7 +2,7 @@
 import { jsPDF } from 'jspdf';
 import { cargarMembrete, fdate, imagenADataURL } from '@/lib/pdf-marca';
 import {
-  FIN, LIMITE, M, cabeceraTabla, datos, dibujarPagina, importe, linea,
+  ALTO_FIRMA, FIN, LIMITE, M, Y_FIRMA, cabeceraTabla, datos, dibujarPagina, importe, linea,
   nuevaPagina, partir, pies, recuadroFirma, texto, titulo, totales,
 } from '@/lib/pdf-membrete';
 
@@ -49,14 +49,16 @@ export async function buildAlbaranPDF({ albaran = {}, lineas = [], hideRates = f
   });
 
   y += 6;
-  hueco(34, false);
+  hueco(24, false);
   if (!hideRates) {
     const base = lineas.reduce((s, l) => s + (Number(l.cantidad) || 0) * (Number(l.precio_unitario) || 0), 0);
     const total = lineas.reduce((s, l) => s + (Number(l.subtotal) || 0), 0);
     const descuento = base - total;
-    totales(doc, y, { base, filas: descuento > 0.004 ? [['Descuento', '', `-${importe(descuento)}`]] : [], total });
+    y = totales(doc, y, { base, filas: descuento > 0.004 ? [['Descuento', '', `-${importe(descuento)}`]] : [], total });
   }
-  recuadroFirma(doc, y, firma ? `Firmado por: ${albaran.firmante_nombre || albaran.client_name || '—'}` : 'Firma del cliente', firma);
+  // La firma cierra el documento, al pie de la última página.
+  hueco(ALTO_FIRMA, false);
+  recuadroFirma(doc, Y_FIRMA, firma ? `Firmado por: ${albaran.firmante_nombre || albaran.client_name || '—'}` : 'Firma del cliente', firma);
 
   pies(doc, { textos: [empresa?.aviso_legal], referencia: `${albaran.numero || 'Borrador'} (${fdate(albaran.fecha)})` });
   return doc;

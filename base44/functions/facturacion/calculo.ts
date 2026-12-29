@@ -5,10 +5,19 @@ export const redondear = (n: any) => {
   return (Math.sign(v) * Math.round((Math.abs(v) + 1e-9) * 100)) / 100 || 0;
 };
 
-export const TIPOS_IVA = [21, 10, 4];
+export const IVA_GENERAL = [21, 10, 4].map((porcentaje) => ({ nombre: 'IVA', porcentaje }));
 
-/** Líneas normalizadas y totales con el IVA desglosado por tipo. */
-export function calcular(lineasEntrada: any[], regimen: string, ivaDefecto = 21) {
+export const mismoImpuesto = (a: any, b: any) =>
+  a.nombre.toUpperCase() === b.nombre.toUpperCase() && Number(a.porcentaje) === Number(b.porcentaje);
+
+/** Si todas las líneas llevan un IVA general, un impuesto de la empresa o uno de los `otros` admitidos. */
+export function impuestosValidos(lineas: any[], empresa: any, otros: any[] = []) {
+  const admitidos = [...IVA_GENERAL, ...(empresa?.impuestos || []), ...otros];
+  return lineas.every((l) => admitidos.some((i) => mismoImpuesto(i, { nombre: l.impuesto, porcentaje: l.iva })));
+}
+
+/** Líneas normalizadas y totales con el impuesto desglosado por nombre y tipo. */
+export function calcular(lineasEntrada: any[], regimen: string, ivaDefecto = 21, impuestoDefecto = 'IVA') {
   const general = regimen === 'general';
   const lineas = (Array.isArray(lineasEntrada) ? lineasEntrada : [])
     .filter((l) => String(l?.concepto || '').trim())
@@ -23,16 +32,22 @@ export function calcular(lineasEntrada: any[], regimen: string, ivaDefecto = 21)
         cantidad,
         precio_unitario,
         descuento,
+        impuesto: String((general && (l.impuesto || (l.iva == null && impuestoDefecto))) || 'IVA'),
         iva: general ? Number(l.iva ?? ivaDefecto) || 0 : 0,
         total: redondear(cantidad * precio_unitario * (1 - descuento / 100)),
       };
     });
 
-  const bases = new Map<number, number>();
-  for (const l of lineas) bases.set(l.iva, redondear((bases.get(l.iva) || 0) + l.total));
-  const desglose_iva = [...bases.entries()]
-    .sort((a, b) => b[0] - a[0])
-    .map(([tipo, base]) => ({ tipo, base, cuota: redondear((base * tipo) / 100) }));
+  const grupos = new Map<string, { impuesto: string; tipo: number; base: number }>();
+  for (const l of lineas) {
+    const clave = `${l.impuesto}|${l.iva}`;
+    const g = grupos.get(clave) || { impuesto: l.impuesto, tipo: l.iva, base: 0 };
+    g.base = redondear(g.base + l.total);
+    grupos.set(clave, g);
+  }
+  const desglose_iva = [...grupos.values()]
+    .sort((a, b) => b.tipo - a.tipo)
+    .map((g) => ({ ...g, cuota: redondear((g.base * g.tipo) / 100) }));
 
   const subtotal = redondear(desglose_iva.reduce((s, d) => s + d.base, 0));
   const cuota_iva = redondear(desglose_iva.reduce((s, d) => s + d.cuota, 0));

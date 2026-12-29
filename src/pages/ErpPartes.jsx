@@ -82,7 +82,7 @@ export default function ErpPartes() {
           prefill={null}
           clients={clients}
           obras={obras}
-          existingCount={partes.length}
+          existentes={partes}
           isSessionTech={isSessionTech}
           effectiveEmail={effEmail}
           techRecord={techRecord}

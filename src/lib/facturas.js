@@ -1,6 +1,7 @@
 import { base44 } from '@/api/base44Client';
 import { getSessionToken } from '@/lib/passwordHash';
 import { round2 } from '@/lib/finanzas';
+import { claveImpuesto, leerClave } from '@/lib/impuestos';
 
 /** Tipos de operación según el IVA que llevan. */
 export const REGIMENES = {
@@ -16,18 +17,19 @@ export const FRECUENCIAS = {
   anual: 'Año',
 };
 
-export const TIPOS_IVA = [21, 10, 4];
-
 /** Totales de la factura mientras se escribe. El importe definitivo lo fija el servidor. */
 export function calcFactura(lineas = [], regimen = 'general') {
   const bases = {};
   lineas.forEach(l => {
-    const tipo = regimen === 'general' ? Number(l.iva ?? 21) : 0;
+    const clave = regimen === 'general' ? claveImpuesto(l.impuesto, l.iva ?? 21) : claveImpuesto('IVA', 0);
     const importe = (Number(l.cantidad) || 0) * (Number(l.precio_unitario) || 0) * (1 - (Number(l.descuento) || 0) / 100);
-    bases[tipo] = round2((bases[tipo] || 0) + round2(importe));
+    bases[clave] = round2((bases[clave] || 0) + round2(importe));
   });
   const desglose = Object.entries(bases)
-    .map(([tipo, base]) => ({ tipo: Number(tipo), base, cuota: round2(base * tipo / 100) }))
+    .map(([clave, base]) => {
+      const { impuesto, iva: tipo } = leerClave(clave);
+      return { impuesto, tipo, base, cuota: round2(base * tipo / 100) };
+    })
     .sort((a, b) => b.tipo - a.tipo);
   const base = round2(desglose.reduce((s, d) => s + d.base, 0));
   return { desglose, base, total: round2(base + desglose.reduce((s, d) => s + d.cuota, 0)) };

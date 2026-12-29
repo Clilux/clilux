@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,7 +13,6 @@ import FacturaForm from '@/components/facturas/FacturaForm';
 import RectificarModal from '@/components/facturas/RectificarModal';
 import EnviarFacturaModal from '@/components/facturas/EnviarFacturaModal';
 import FacturaeModal from '@/components/facturas/FacturaeModal';
-import AjustesFacturacionModal from '@/components/facturas/AjustesFacturacionModal';
 import RegistrarPagoModal from '@/components/erp/RegistrarPagoModal';
 import FiltroPeriodo from '@/components/erp/FiltroPeriodo';
 import { useErpData } from '@/hooks/useErpData';
@@ -23,7 +23,7 @@ import { descargarFacturaPDF, facturacion } from '@/lib/facturas';
 
 /** Facturas de venta: borradores, emisión, cobros y rectificativas. */
 export default function ErpFacturas() {
-  const { erp, clients, isLoading, refresh, companyId } = useErpData();
+  const { erp, clients, isLoading, refresh, empresa } = useErpData();
   const [search, setSearch] = useState('');
   const [filtro, setFiltro] = useState('all');
   const [periodo, setPeriodo] = useState(SIN_PERIODO);
@@ -124,7 +124,7 @@ export default function ErpFacturas() {
           </div>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" disabled={!companyId} onClick={() => setModal({ tipo: 'ajustes' })}><Settings2 />Ajustes</Button>
+          <Button variant="outline" asChild><Link to="/ErpConfiguracion"><Settings2 />Configuración</Link></Button>
           <Button className="bg-indigo-600 hover:bg-indigo-700 text-white" onClick={() => setModal({ tipo: 'form' })}><Plus />Nueva factura</Button>
         </div>
       </div>
@@ -160,7 +160,7 @@ export default function ErpFacturas() {
         <Card className="p-12 text-center border-0 shadow-sm">
           <Receipt className="h-12 w-12 text-slate-300 mx-auto mb-3" />
           <p className="text-slate-600">{erp.facturas.length ? 'Ninguna factura coincide con los filtros' : 'Todavía no hay facturas'}</p>
-          {!erp.facturas.length && <p className="text-sm text-slate-500 mt-1">Antes de emitir la primera, revisa la serie y la numeración en Ajustes.</p>}
+          {!erp.facturas.length && <p className="text-sm text-slate-500 mt-1">Antes de emitir la primera, revisa el prefijo y la numeración en Configuración.</p>}
         </Card>
       ) : (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
@@ -202,13 +202,13 @@ export default function ErpFacturas() {
           clients={clients}
           articulos={erp.articulos}
           familias={erp.familias}
+          empresa={empresa}
           onSave={guardar}
         />
       )}
       {modal?.tipo === 'rectificar' && <RectificarModal factura={modal.factura} onClose={cerrar} onConfirm={rectificar} />}
       {modal?.tipo === 'enviar' && <EnviarFacturaModal factura={modal.factura} onClose={cerrar} onEnviar={enviar} />}
       {modal?.tipo === 'facturae' && <FacturaeModal factura={modal.factura} onClose={cerrar} />}
-      {modal?.tipo === 'ajustes' && <AjustesFacturacionModal companyId={companyId} onClose={cerrar} />}
       <RegistrarPagoModal
         open={modal?.tipo === 'cobros'}
         onClose={cerrar}

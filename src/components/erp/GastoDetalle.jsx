@@ -23,7 +23,7 @@ export default function GastoDetalle({ gasto: g, onClose, onEditar, onPagos }) {
         ['Estado', ESTADOS.gasto[estadoCompra(g)].label],
         ['Pendiente de pago', saldo > 0 && euros(saldo)],
       ]}
-      totales={[['Base', base], [`IVA ${Number(g.iva) || 0} %`, round2(g.total - base)], ['Total', g.total]]}
+      totales={[['Base', base], [`${g.impuesto || 'IVA'} ${Number(g.iva) || 0} %`, round2(g.total - base)], ['Total', g.total]]}
       pagos={g.pagos || []}
       textos={[['Notas', g.notas]]}
     >

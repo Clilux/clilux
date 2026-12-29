@@ -17,7 +17,7 @@ export async function enviarPresupuesto({ presupuesto, client, empresa, sessionT
 
   const doc = await buildPresupuestoPDF({ presupuesto, client, empresa });
   const blob = doc.output('blob');
-  const nombre = `Presupuesto_${(presupuesto?.numero || 'borrador').replace(/\s+/g, '_')}.pdf`;
+  const nombre = `Presupuesto_${(presupuesto?.numero || 'borrador').replace(/[\s/]+/g, '-')}.pdf`;
   const file = new File([blob], nombre, { type: 'application/pdf' });
 
   const subida = await base44.integrations.Core.UploadPublicFile({ file });

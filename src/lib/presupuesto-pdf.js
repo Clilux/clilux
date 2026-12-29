@@ -2,9 +2,10 @@
 // jerarquía de capítulos y partidas.
 import { jsPDF } from 'jspdf';
 import { arbolDe, cantidadPartida, esCapitulo, importeNodo, medicionTotal } from '@/lib/presto-arbol';
+import { numeroArchivo } from '@/lib/numeracion';
 import { cargarMembrete, datosCliente, fdate } from '@/lib/pdf-marca';
 import {
-  FIN, GRIS, LIMITE, M, NARANJA, cabeceraTabla, datos, dibujarPagina, importe, linea,
+  ALTO_FIRMA, FIN, GRIS, LIMITE, M, NARANJA, Y_FIRMA, cabeceraTabla, datos, dibujarPagina, importe, linea,
   nuevaPagina, partir, pies, recuadroFirma, texto, titulo, totales,
 } from '@/lib/pdf-membrete';
 
@@ -87,21 +88,18 @@ export async function buildPresupuestoPDF({ presupuesto, client, empresa }) {
   y = cabeceraTabla(doc, y, COLUMNAS);
   emitir(arbolDe(p), M);
 
-  // ── Totales y firma ─────────────────────────────────────────────
+  // ── Totales ─────────────────────────────────────────────────────
   y += 6;
-  hueco(34, false);
+  hueco(24, false);
   const base = Number(p.subtotal) || 0;
   const iva = Number(p.iva) || 0;
   const total = Number(p.total) || base * (1 + iva / 100);
   const cuota = total - base; // así base + IVA cuadra siempre al céntimo con el total
-  y = Math.max(
-    totales(doc, y, {
-      base,
-      filas: [[importe(base), `IVA ${importe(iva)}%`, importe(cuota)]],
-      total,
-    }),
-    recuadroFirma(doc, y, 'Conforme del cliente (firma y fecha)'),
-  );
+  y = totales(doc, y, {
+    base,
+    filas: [[importe(base), `${p.impuesto || 'IVA'} ${importe(iva)}%`, importe(cuota)]],
+    total,
+  }) + 3;
 
   // ── Observaciones y condiciones ─────────────────────────────────
   const apartado = (encabezado, cuerpo, vinetas) => {
@@ -125,11 +123,15 @@ export async function buildPresupuestoPDF({ presupuesto, client, empresa }) {
   apartado('Observaciones', p.observaciones, false);
   apartado('Información del presupuesto', empresa?.condiciones_presupuesto, true);
 
+  // La firma cierra el documento, al pie de la última página.
+  hueco(ALTO_FIRMA, false);
+  recuadroFirma(doc, Y_FIRMA, 'Conforme del cliente (firma y fecha)');
+
   pies(doc, { textos: [empresa?.aviso_legal], referencia: `${p.numero || 'Borrador'} (${fdate(p.fecha)})` });
   return doc;
 }
 
 export async function descargarPresupuestoPDF(args) {
   const doc = await buildPresupuestoPDF(args);
-  doc.save(`Presupuesto_${(args?.presupuesto?.numero || 'borrador').replace(/\s+/g, '_')}.pdf`);
+  doc.save(`Presupuesto_${numeroArchivo(args?.presupuesto?.numero)}.pdf`);
 }

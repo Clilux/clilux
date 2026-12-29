@@ -25,9 +25,25 @@
       "default": 0,
       "description": "\u00daltimo n\u00famero de factura usado en otro programa ese a\u00f1o"
     },
+    "cuentas": {
+      "type": "array",
+      "default": [],
+      "description": "Cuentas bancarias que se pueden elegir al facturar",
+      "items": {
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string"
+          },
+          "iban": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "iban": {
       "type": "string",
-      "description": "Cuenta que aparece en las facturas para el pago por transferencia"
+      "description": "Cuenta predeterminada: aparece en las facturas para el pago por transferencia"
     },
     "pie": {
       "type": "string",

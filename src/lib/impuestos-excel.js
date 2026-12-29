@@ -14,12 +14,12 @@ export function exportarLibros(datos, periodo) {
   };
 
   hoja('Emitidas', [
-    ['Fecha', 'Número', 'Tipo', 'Rectifica a', 'Cliente', 'NIF', 'Operación', 'Base', 'IVA %', 'Cuota', 'Total'],
-    ...emitidas.map(r => [fecha(r.fecha), r.numero, r.tipo_factura, r.rectifica, r.nombre, r.nif, REGIMENES[r.regimen], r.base, r.tipo, r.cuota, r.total]),
+    ['Fecha', 'Número', 'Tipo', 'Rectifica a', 'Cliente', 'NIF', 'Operación', 'Base', 'Impuesto', '%', 'Cuota', 'Total'],
+    ...emitidas.map(r => [fecha(r.fecha), r.numero, r.tipo_factura, r.rectifica, r.nombre, r.nif, REGIMENES[r.regimen], r.base, r.impuesto, r.tipo, r.cuota, r.total]),
   ]);
   hoja('Recibidas', [
-    ['Fecha', 'Nº factura', 'Proveedor', 'NIF', 'Origen', 'Base', 'IVA %', 'Cuota', 'Total', 'Deducible', 'Datos que faltan'],
-    ...recibidas.map(r => [fecha(r.fecha), r.numero, r.nombre, r.nif, r.origen, r.base, r.tipo, r.cuota, r.total, r.deducible ? 'Sí' : 'No', r.falta]),
+    ['Fecha', 'Nº factura', 'Proveedor', 'NIF', 'Origen', 'Base', 'Impuesto', '%', 'Cuota', 'Total', 'Deducible', 'Datos que faltan'],
+    ...recibidas.map(r => [fecha(r.fecha), r.numero, r.nombre, r.nif, r.origen, r.base, r.impuesto, r.tipo, r.cuota, r.total, r.deducible ? 'Sí' : 'No', r.falta]),
   ]);
   hoja('Resumen IVA', [
     ['Concepto', 'Base', 'Cuota'],
@@ -28,6 +28,10 @@ export function exportarLibros(datos, periodo) {
     ['Operaciones exentas', resumen.exenta, ''],
     ['IVA soportado deducible', resumen.base_soportada, resumen.soportado],
     ['Diferencia', '', resumen.resultado],
+    ...resumen.otros.flatMap(o => [
+      [`${o.impuesto} en ventas (fuera del 303)`, o.base_ventas, o.cuota_ventas],
+      [`${o.impuesto} en compras y gastos (fuera del 303)`, o.base_compras, o.cuota_compras],
+    ]),
   ]);
   hoja('Terceros 347', [
     ['Clase', 'NIF', 'Nombre', '1T', '2T', '3T', '4T', 'Total año'],

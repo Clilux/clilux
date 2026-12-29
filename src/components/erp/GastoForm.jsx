@@ -8,11 +8,12 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import SelectorImpuesto from '@/components/erp/SelectorImpuesto';
 import { GASTOS, METODOS_PAGO, estadoCompra, hoy, round2, sumaPagos } from '@/lib/finanzas';
 import { euros } from '@/lib/erp-config';
 
 /** Alta y edición de un gasto. Los pagos parciales se llevan en su propia ventana. */
-export default function GastoForm({ gasto, onClose, onSave }) {
+export default function GastoForm({ gasto, empresa, onClose, onSave }) {
   const pagosPrevios = gasto?.pagos || [];
   const [form, setForm] = useState({
     concepto: gasto?.concepto || '',
@@ -24,6 +25,7 @@ export default function GastoForm({ gasto, onClose, onSave }) {
     fecha: gasto?.fecha || hoy(),
     fecha_pago: gasto?.fecha_pago || '',
     total: gasto?.total ?? '',
+    impuesto: gasto?.impuesto || 'IVA',
     iva: gasto?.iva ?? 0,
     notas: gasto?.notas || '',
   });
@@ -73,7 +75,7 @@ export default function GastoForm({ gasto, onClose, onSave }) {
             <Label>Tipo de gasto *</Label>
             <Select
               value={form.categoria}
-              onValueChange={v => setForm(p => ({ ...p, categoria: v, iva: GASTOS[v].iva }))}
+              onValueChange={v => setForm(p => ({ ...p, categoria: v, impuesto: 'IVA', iva: GASTOS[v].iva }))}
             >
               <SelectTrigger className="mt-1"><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
               <SelectContent>
@@ -94,9 +96,9 @@ export default function GastoForm({ gasto, onClose, onSave }) {
             <Input id="gasto-total" type="number" min="0" step="0.01" value={form.total} onChange={set('total')} className="mt-1" />
           </div>
           <div>
-            <Label htmlFor="gasto-iva">IVA incluido (%)</Label>
-            <Input id="gasto-iva" type="number" min="0" step="0.5" value={form.iva} onChange={set('iva')} className="mt-1" />
-            <p className="text-xs text-slate-500 mt-1">Sin IVA: {euros(subtotal)}</p>
+            <Label htmlFor="gasto-iva">Impuesto incluido</Label>
+            <SelectorImpuesto id="gasto-iva" empresa={empresa} impuesto={form.impuesto} iva={form.iva} onChange={v => setForm(p => ({ ...p, ...v }))} />
+            <p className="text-xs text-slate-500 mt-1">Sin impuesto: {euros(subtotal)}</p>
           </div>
           <div>
             <Label htmlFor="gasto-fecha">Fecha *</Label>
@@ -117,7 +119,7 @@ export default function GastoForm({ gasto, onClose, onSave }) {
                 <Label htmlFor="gasto-nif">NIF del proveedor</Label>
                 <Input id="gasto-nif" value={form.proveedor_cif} onChange={set('proveedor_cif')} className="mt-1" />
               </div>
-              {Number(form.iva) > 0 && (
+              {Number(form.iva) > 0 && form.impuesto === 'IVA' && (
                 <div className="col-span-2 flex items-center gap-3">
                   <Switch id="gasto-deducible" checked={form.iva_deducible} onCheckedChange={v => setForm(p => ({ ...p, iva_deducible: v }))} />
                   <Label htmlFor="gasto-deducible" className="cursor-pointer">El IVA de este gasto se puede deducir</Label>

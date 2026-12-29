@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,10 +10,11 @@ import LineasEditor from '@/components/erp/LineasEditor';
 import Campo from '@/components/facturas/Campo';
 import { fechaVencimiento, hoy } from '@/lib/finanzas';
 import { FORMAS_PAGO } from '@/lib/erp-config';
-import { REGIMENES } from '@/lib/facturas';
+import { REGIMENES, facturacion } from '@/lib/facturas';
+import { impuestosDe } from '@/lib/impuestos';
 
 /** Alta y edición del borrador de una factura (o de una rectificativa). */
-export default function FacturaForm({ registro, onClose, clients = [], articulos = [], familias = [], onSave }) {
+export default function FacturaForm({ registro, onClose, clients = [], articulos = [], familias = [], empresa, onSave }) {
   const rectificativa = registro?.tipo === 'rectificativa';
   const [form, setForm] = useState({
     client_id: registro?.client_id || '',
@@ -20,6 +22,7 @@ export default function FacturaForm({ registro, onClose, clients = [], articulos
     fecha_operacion: registro?.fecha_operacion || '',
     fecha_cobro: registro ? registro.fecha_cobro || '' : fechaVencimiento(hoy(), 30),
     forma_pago: registro?.forma_pago || 'transferencia',
+    iban: registro?.iban || '',
     regimen: registro?.regimen || 'general',
     mencion_exencion: registro?.mencion_exencion || '',
     observaciones: registro?.observaciones || '',
@@ -31,6 +34,13 @@ export default function FacturaForm({ registro, onClose, clients = [], articulos
 
   const poner = (campo, valor) => setForm(p => ({ ...p, [campo]: valor }));
   const cliente = clients.find(c => c.id === form.client_id);
+  const companyId = cliente?.company_id || empresa?.company_id;
+  const { data: ajustes } = useQuery({
+    queryKey: ['erp-ajustes', companyId],
+    queryFn: () => facturacion('ajustes', { company_id: companyId }),
+    enabled: !!companyId && !rectificativa,
+  });
+  const cuentas = ajustes?.cuentas || [];
   const plazo = form.fecha_cobro ? Math.round((new Date(form.fecha_cobro) - new Date(form.fecha)) / 86400000) : 0;
 
   const guardar = async (emitir) => {
@@ -97,6 +107,14 @@ export default function FacturaForm({ registro, onClose, clients = [], articulos
                     </SelectContent>
                   </Select>
                 </Campo>
+                {form.forma_pago === 'transferencia' && cuentas.length > 0 && (
+                  <Campo id="f-cuenta" label="Cuenta para cobrar" className="sm:col-span-2">
+                    <Select value={form.iban || ajustes.iban} onValueChange={v => poner('iban', v)}>
+                      <SelectTrigger id="f-cuenta"><SelectValue placeholder="Elegir cuenta" /></SelectTrigger>
+                      <SelectContent>{cuentas.map(c => <SelectItem key={c.iban} value={c.iban}>{`${c.nombre} · ${c.iban}`}</SelectItem>)}</SelectContent>
+                    </Select>
+                  </Campo>
+                )}
               </>
             )}
             {form.regimen === 'exenta' && (
@@ -110,6 +128,7 @@ export default function FacturaForm({ registro, onClose, clients = [], articulos
             lineas={form.lineas}
             onChange={l => poner('lineas', l)}
             regimen={form.regimen}
+            impuestos={impuestosDe(empresa)}
             articulos={articulos}
             familias={familias}
             clienteTarifas={Array.isArray(cliente?.tarifas) ? cliente.tarifas : []}

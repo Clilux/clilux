@@ -13,7 +13,7 @@ import { euros } from '@/lib/erp-config';
 
 /** Cuotas que se facturan solas: contratos de mantenimiento, alquileres... */
 export default function ErpPeriodicas() {
-  const { erp, clients, companyId, refresh } = useErpData();
+  const { erp, clients, companyId, empresa, refresh } = useErpData();
   const queryClient = useQueryClient();
   const [editando, setEditando] = useState(null); // {} = nueva
   const [ocupada, setOcupada] = useState('');
@@ -119,6 +119,7 @@ export default function ErpPeriodicas() {
           clients={clients}
           articulos={erp.articulos}
           familias={erp.familias}
+          empresa={empresa}
           onSave={guardar}
         />
       )}

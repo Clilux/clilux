@@ -116,7 +116,7 @@ export default function DocumentoErpDetalle({ open, onClose, tipo, documento, pr
           <div className="flex justify-end">
             <div className="w-full md:w-72 space-y-1 text-sm md:text-base">
               <div className="flex justify-between text-slate-500"><span>Base imponible</span><span>{euros(subtotal)}</span></div>
-              <div className="flex justify-between text-slate-500"><span>IVA {ivaPct} %</span><span>{euros(subtotal * ivaPct / 100)}</span></div>
+              <div className="flex justify-between text-slate-500"><span>{d.impuesto || 'IVA'} {ivaPct} %</span><span>{euros(subtotal * ivaPct / 100)}</span></div>
               <div className="flex justify-between text-lg font-bold text-indigo-700 border-t border-slate-200 pt-1">
                 <span>Total</span><span>{euros(d.total)}</span>
               </div>

@@ -10,6 +10,8 @@ export const M = 7;
 export const FIN = 203;
 export const INICIO = 37; // primera línea útil bajo el membrete
 export const LIMITE = 266; // última línea útil antes del pie
+export const ALTO_FIRMA = 36; // hueco que necesita la firma, con su separación
+export const Y_FIRMA = LIMITE - 28; // la firma va siempre al pie de la última página
 
 export const importe = (n) => {
   const [e, d] = Math.abs(Number(n) || 0).toFixed(2).split('.');
@@ -115,7 +117,7 @@ export function cabeceraTabla(doc, y, columnas) {
   return y + 6.5;
 }
 
-/** Totales a la derecha y recuadro de firma a la izquierda. Ocupa como mínimo 40 mm. */
+/** Totales, a la derecha. Devuelve la siguiente altura libre. */
 export function totales(doc, y, { base, filas = [], total }) {
   const x = 134;
   texto(doc, 'BASE', x, y, { tam: 10, negrita: true, color: NARANJA });

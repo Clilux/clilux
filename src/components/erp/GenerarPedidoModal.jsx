@@ -7,7 +7,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Loader2, ShoppingCart, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { arbolDe, cantidadPartida, partidasArbol } from '@/lib/presto-arbol';
-import { IVA_DEFECTO, calcTotales, euros, precioCompra, siguienteNumero } from '@/lib/erp-config';
+import { IVA_DEFECTO, calcTotales, euros, precioCompra } from '@/lib/erp-config';
+import { siguienteNumero } from '@/lib/numeracion';
 
 const hoy = () => new Date().toISOString().slice(0, 10);
 
@@ -35,7 +36,7 @@ const lineasDePresupuesto = (presupuesto, articulos) =>
   });
 
 /** Genera un pedido a proveedor a partir de un presupuesto aceptado. */
-export default function GenerarPedidoModal({ open, onClose, presupuesto, proveedores = [], articulos = [], pedidos = [], onCreated }) {
+export default function GenerarPedidoModal({ open, onClose, presupuesto, proveedores = [], articulos = [], pedidos = [], empresa, onCreated }) {
   const [proveedorId, setProveedorId] = useState('');
   const [fechaEntrega, setFechaEntrega] = useState('');
   const [lineas, setLineas] = useState([]);
@@ -56,7 +57,7 @@ export default function GenerarPedidoModal({ open, onClose, presupuesto, proveed
     setSaving(true);
     try {
       await onCreated({
-        numero: siguienteNumero('PED', pedidos),
+        numero: siguienteNumero('pedido', pedidos, empresa),
         fecha: hoy(),
         proveedor_id: proveedorId,
         proveedor_nombre: proveedor?.nombre || '',

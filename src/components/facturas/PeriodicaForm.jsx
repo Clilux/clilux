@@ -9,6 +9,7 @@ import LineasEditor from '@/components/erp/LineasEditor';
 import Campo from '@/components/facturas/Campo';
 import { FORMAS_PAGO } from '@/lib/erp-config';
 import { FRECUENCIAS, REGIMENES } from '@/lib/facturas';
+import { impuestosDe } from '@/lib/impuestos';
 
 const MODOS = {
   borrador: 'Dejarla en borrador para revisarla',
@@ -16,7 +17,7 @@ const MODOS = {
 };
 
 /** Alta y edición de una factura periódica (o de la propuesta de un contrato). */
-export default function PeriodicaForm({ registro, onClose, clients = [], articulos = [], familias = [], onSave }) {
+export default function PeriodicaForm({ registro, onClose, clients = [], articulos = [], familias = [], empresa, onSave }) {
   const [form, setForm] = useState({
     client_id: registro?.client_id || '',
     frecuencia: registro?.frecuencia || 'mensual',
@@ -103,6 +104,7 @@ export default function PeriodicaForm({ registro, onClose, clients = [], articul
               lineas={form.lineas}
               onChange={l => poner('lineas', l)}
               regimen={form.regimen}
+              impuestos={impuestosDe(empresa)}
               articulos={articulos}
               familias={familias}
               clienteTarifas={Array.isArray(cliente?.tarifas) ? cliente.tarifas : []}

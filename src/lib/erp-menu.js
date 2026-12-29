@@ -1,4 +1,4 @@
-import { FileText, ShoppingCart, Receipt, Truck, Package, ClipboardList, ClipboardCheck, Euro, Scale, Wallet, TrendingUp, ShoppingBag, Landmark, Repeat, PiggyBank, ChartColumn, ArrowLeftRight } from 'lucide-react';
+import { FileText, ShoppingCart, Receipt, Truck, Package, ClipboardList, ClipboardCheck, Euro, Scale, Wallet, TrendingUp, ShoppingBag, Landmark, Repeat, PiggyBank, ChartColumn, ArrowLeftRight, Settings2 } from 'lucide-react';
 
 /** Secciones del ERP agrupadas. Las usan el menú superior y la página de inicio. */
 export const GRUPOS_ERP = [
@@ -33,6 +33,13 @@ export const GRUPOS_ERP = [
       { id: 'caja', label: 'Flujo de caja', ruta: '/ErpFlujoCaja', icon: ArrowLeftRight, desc: 'Dinero que entra y sale' },
       { id: 'banco', label: 'Banco', ruta: '/ErpBanco', icon: PiggyBank, desc: 'Dinero disponible y previsión' },
       { id: 'impuestos', label: 'Impuestos', ruta: '/ErpImpuestos', icon: Landmark, desc: 'Libros de IVA, 303 y 347' },
+    ],
+  },
+  {
+    label: 'Configuración',
+    icon: Settings2,
+    items: [
+      { id: 'configuracion', label: 'Configuración del ERP', ruta: '/ErpConfiguracion', icon: Settings2, desc: 'Prefijos, impuestos y cuentas' },
     ],
   },
 ];

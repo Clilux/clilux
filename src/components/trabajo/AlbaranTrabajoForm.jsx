@@ -13,6 +13,8 @@ import { toast } from 'sonner';
 import { puedeVerEconomia } from '@/lib/permisos-trabajador';
 import { format } from 'date-fns';
 import { buildAlbaranPDF } from '@/lib/albaran-pdf';
+import { numeroArchivo, siguienteNumero } from '@/lib/numeracion';
+import { useEmpresa } from '@/hooks/useEmpresa';
 import SignaturePad from './SignaturePad';
 
 const UNIDADES = ['ud', 'h', 'kg', 'm', 'm²', 'm³', 'l', 'mes'];
@@ -22,7 +24,7 @@ const lineaVacia = () => ({ descripcion: '', cantidad: 1, unidad: 'ud', precio_u
 function round2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
 
 export default function AlbaranTrabajoForm({
-  record, prefill, clients, obras, existingCount, isSessionTech, effectiveEmail, techRecord, tecnicoNombre, onBack, onSaved, tipo = 'albaran',
+  record, prefill, clients, obras, existentes = [], isSessionTech, effectiveEmail, techRecord, tecnicoNombre, onBack, onSaved, tipo = 'albaran',
 }) {
   const esParte = tipo === 'parte';
   const isEdit = !!record;
@@ -31,16 +33,6 @@ export default function AlbaranTrabajoForm({
 
   // Los técnicos de campo no ven tarifas; los administradores sí.
   const hideRates = !puedeVerEconomia(techRecord, !isSessionTech);
-
-  // Empresa emisora: aporta el logo y los datos fiscales al PDF del albarán.
-  const companyId = techRecord?.company_id
-    || (clients || []).find(c => c.id === (record?.client_id || prefill?.client_id))?.company_id
-    || null;
-  const { data: empresa = null } = useQuery({
-    queryKey: ['albaran-empresa', companyId],
-    queryFn: () => base44.entities.Company.filter({ company_id: companyId }).then(r => r[0] || null),
-    enabled: !!companyId,
-  });
 
   // ── STEL Order: clientes y artículos ──
   const { data: appSettings } = useQuery({
@@ -85,7 +77,7 @@ export default function AlbaranTrabajoForm({
     enabled: stelEnabled && stelProductSearch.open && stelProductSearch.query.length >= 2,
   });
   const [form, setForm] = useState(() => ({
-    numero: record?.numero || `${esParte ? 'PART' : 'ALB'}-${new Date().getFullYear()}-${String((existingCount || 0) + 1).padStart(4, '0')}`,
+    numero: record?.numero || '',
     fecha: record?.fecha || format(new Date(), 'yyyy-MM-dd'),
     titulo: record?.titulo || prefill?.titulo || '',
     client_id: record?.client_id || prefill?.client_id || '',
@@ -125,6 +117,10 @@ export default function AlbaranTrabajoForm({
   });
 
   const set = (k, v) => setForm(p => ({ ...p, [k]: v }));
+
+  // Empresa emisora: aporta el membrete del PDF y el prefijo del número.
+  const empresa = useEmpresa(techRecord?.company_id || (clients || []).find(c => c.id === form.client_id)?.company_id);
+  const numero = form.numero || siguienteNumero(tipo, existentes, empresa);
 
   // Técnico que realiza el albarán: el guardado en el parte o el de la sesión activa.
   const tecnicoDoc = form.tecnico_nombre || techRecord?.name || tecnicoNombre || '';
@@ -217,7 +213,7 @@ export default function AlbaranTrabajoForm({
   };
 
   const buildRecord = (extra = {}) => ({
-    numero: form.numero,
+    numero,
     fecha: form.fecha,
     titulo: form.titulo,
     client_id: form.client_id,
@@ -252,6 +248,7 @@ export default function AlbaranTrabajoForm({
       const res = await onSaved(payload, editing, id);
       const nuevoId = res?.data?.id || res?.data?.data?.id;
       if (!editing && nuevoId) setCreatedId(nuevoId);
+      set('numero', payload.numero); // ya guardado: deja de proponerse el siguiente
       if (res?.data) {
         setForm(p => ({ ...p, ...extra, documento_url: res.data.documento_url || p.documento_url, stel_albaran_id: res.data.stel_albaran_id || p.stel_albaran_id }));
       }
@@ -286,16 +283,16 @@ export default function AlbaranTrabajoForm({
     setGenerating(true);
     try {
       const doc = await buildAlbaranPDF({
-        albaran: { ...form, tecnico_nombre: tecnicoDoc },
+        albaran: { ...form, numero, tecnico_nombre: tecnicoDoc },
         lineas: totales.lineas,
         hideRates,
         empresa,
       });
-      const file = new File([doc.output('blob')], `albaran_${form.numero || 'borrador'}.pdf`, { type: 'application/pdf' });
+      const file = new File([doc.output('blob')], `albaran_${numeroArchivo(numero)}.pdf`, { type: 'application/pdf' });
       const { file_url } = await base44.integrations.Core.UploadPublicFile({ file });
       setForm(p => ({ ...p, documento_url: file_url }));
       await doSave({ documento_url: file_url });
-      doc.save(`albaran_${form.numero}.pdf`);
+      doc.save(`albaran_${numeroArchivo(numero)}.pdf`);
       toast.success('PDF generado y guardado');
     } catch (e) {
       toast.error('Error al generar el PDF');
@@ -313,12 +310,12 @@ export default function AlbaranTrabajoForm({
         // generar PDF si no existe
         setGenerating(true);
         const doc = await buildAlbaranPDF({
-          albaran: { ...form, tecnico_nombre: tecnicoDoc },
+          albaran: { ...form, numero, tecnico_nombre: tecnicoDoc },
           lineas: totales.lineas,
           hideRates,
           empresa,
         });
-        const file = new File([doc.output('blob')], `albaran_${form.numero || 'borrador'}.pdf`, { type: 'application/pdf' });
+        const file = new File([doc.output('blob')], `albaran_${numeroArchivo(numero)}.pdf`, { type: 'application/pdf' });
         const up = await base44.integrations.Core.UploadPublicFile({ file });
         docUrl = up.file_url;
         setForm(p => ({ ...p, documento_url: docUrl }));
@@ -326,8 +323,8 @@ export default function AlbaranTrabajoForm({
       }
       await base44.integrations.Core.SendEmail({
         to: form.client_email,
-        subject: `Albarán ${form.numero} - ${form.titulo}`,
-        body: `Estimado cliente,\n\nLe adjuntamos el enlace a su albarán de trabajo Nº ${form.numero} con título "${form.titulo}".${hideRates ? '' : ` por un importe total de ${totales.total.toFixed(2)}€.`}\n\nRealizado por: ${tecnicoDoc || '—'}\n\nPuede consultarlo en el siguiente enlace:\n${docUrl}\n\nAtentamente.`,
+        subject: `Albarán ${numero} - ${form.titulo}`,
+        body: `Estimado cliente,\n\nLe adjuntamos el enlace a su albarán de trabajo Nº ${numero} con título "${form.titulo}".${hideRates ? '' : ` por un importe total de ${totales.total.toFixed(2)}€.`}\n\nRealizado por: ${tecnicoDoc || '—'}\n\nPuede consultarlo en el siguiente enlace:\n${docUrl}\n\nAtentamente.`,
       });
       await doSave({ estado: 'enviado', documento_url: docUrl });
       toast.success('Albarán enviado al cliente');
@@ -359,7 +356,7 @@ export default function AlbaranTrabajoForm({
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
             <Label className="text-xs">{esParte ? 'Nº parte' : 'Nº albarán'}</Label>
-            <Input value={form.numero} onChange={e => set('numero', e.target.value)} className="mt-1" />
+            <Input value={numero} onChange={e => set('numero', e.target.value)} className="mt-1" />
           </div>
           <div>
             <Label className="text-xs">Fecha</Label>

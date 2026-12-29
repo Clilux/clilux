@@ -63,7 +63,7 @@ export default function ErpAlbaranes() {
         prefill={null}
         clients={clients}
         obras={obras}
-        existingCount={soloAlbaranes.length}
+        existentes={soloAlbaranes}
         isSessionTech={isSessionTech}
         effectiveEmail={effEmail}
         techRecord={techRecord}

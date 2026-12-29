@@ -24,7 +24,8 @@ import { CONVERSIONES, TIPOS_DOC, pasadoA } from '@/lib/documentos-erp';
 import { useErpData } from '@/hooks/useErpData';
 import FiltroPeriodo from '@/components/erp/FiltroPeriodo';
 import { SIN_PERIODO, filtrarPeriodo } from '@/lib/periodo';
-import { DOCS, ESTADOS, euros, siguienteNumero } from '@/lib/erp-config';
+import { DOCS, ESTADOS, euros } from '@/lib/erp-config';
+import { siguienteNumero } from '@/lib/numeracion';
 
 const fecha = (f) => {
   if (!f) return '—';
@@ -130,7 +131,7 @@ export default function ErpDocumentoList({ tipo }) {
   const crearDesdeFactura = async (record) => {
     await saveDocumento('compra', {
       ...record,
-      numero: siguienteNumero('FAC', todos),
+      numero: siguienteNumero('compra', todos, empresa),
       company_id: companyId,
       created_by_name: effectiveName,
     });
@@ -343,7 +344,8 @@ export default function ErpDocumentoList({ tipo }) {
         open={showForm}
         onClose={() => setShowForm(false)}
         registro={editando}
-        numero={siguienteNumero(cfg.prefix, todos)}
+        numero={siguienteNumero(tipo, todos, empresa)}
+        empresa={empresa}
         clients={clients}
         proveedores={erp.proveedores}
         articulos={erp.articulos}
@@ -417,6 +419,7 @@ export default function ErpDocumentoList({ tipo }) {
         proveedores={erp.proveedores}
         articulos={erp.articulos}
         pedidos={erp.pedidos}
+        empresa={empresa}
         onCreated={async (record) => {
           const pedido = await saveDocumento('pedido', { ...record, company_id: pedidoDesde.company_id || clienteDe(pedidoDesde)?.company_id || companyId });
           await marcarPasado(pedidoDesde, 'pedido', pedido);

@@ -46,8 +46,11 @@ function parte(d: any, centros = '') {
     + el('SecondSurname', texto(p[corte + 1], 40)) + direccion(d) + contacto(d));
 }
 
-const impuesto = (tipo: number, base: number, cuota: number) => el('Tax',
-  el('TaxTypeCode', '01') + el('TaxRate', eur(tipo)) + importe('TaxableBase', base) + importe('TaxAmount', cuota));
+/** Códigos de impuesto de Facturae; 05 = otro. */
+const CODIGO_IMPUESTO: Record<string, string> = { IVA: '01', IPSI: '02', IGIC: '03' };
+
+const impuesto = (nombre: string, tipo: number, base: number, cuota: number) => el('Tax',
+  el('TaxTypeCode', CODIGO_IMPUESTO[nombre || 'IVA'] || '05') + el('TaxRate', eur(tipo)) + importe('TaxableBase', base) + importe('TaxAmount', cuota));
 
 /** En las rectificativas: mes de la factura original como periodo afectado. */
 function rectificacion(f: any) {
@@ -79,7 +82,7 @@ export function facturaeXML(f: any, emisor: any, cliente: any, d: any) {
       + (descuento ? el('DiscountsAndRebates', el('Discount',
         el('DiscountReason', 'Descuento') + el('DiscountRate', decimal(l.descuento)) + el('DiscountAmount', eur(descuento)))) : '')
       + el('GrossAmount', eur(l.total))
-      + el('TaxesOutputs', impuesto(l.iva, l.total, (l.total * l.iva) / 100))
+      + el('TaxesOutputs', impuesto(l.impuesto, l.iva, l.total, (l.total * l.iva) / 100))
       + (f.regimen === 'exenta' ? el('SpecialTaxableEvent',
         el('SpecialTaxableEventCode', '01') + el('SpecialTaxableEventReason', texto(f.mencion_exencion, 2500))) : '')
       + el('ArticleCode', texto(l.codigo, 20)));
@@ -108,7 +111,7 @@ export function facturaeXML(f: any, emisor: any, cliente: any, d: any) {
         + el('TaxCurrencyCode', 'EUR') + el('LanguageName', 'es')
         + el('ReceiverTransactionReference', texto(d.pedido, 20)) + el('FileReference', texto(d.expediente, 20))
         + el('ReceiverContractReference', texto(d.contrato, 20)))
-      + el('TaxesOutputs', f.desglose_iva.map((i: any) => impuesto(i.tipo, i.base, i.cuota)).join(''))
+      + el('TaxesOutputs', f.desglose_iva.map((i: any) => impuesto(i.impuesto, i.tipo, i.base, i.cuota)).join(''))
       + el('InvoiceTotals',
         el('TotalGrossAmount', eur(f.subtotal)) + el('TotalGrossAmountBeforeTaxes', eur(f.subtotal))
         + el('TotalTaxOutputs', eur(f.cuota_iva)) + el('TotalTaxesWithheld', '0.00') + el('InvoiceTotal', eur(f.total))

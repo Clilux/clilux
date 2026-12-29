@@ -2,13 +2,16 @@ import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { ArrowRightLeft, Loader2, Info } from 'lucide-react';
-import { numeroAlbaran, payloadAlbaranDesdeParte } from '@/lib/partes';
+import { payloadAlbaranDesdeParte } from '@/lib/partes';
+import { siguienteNumero } from '@/lib/numeracion';
+import { useEmpresa } from '@/hooks/useEmpresa';
 import { euros } from '@/lib/erp-config';
 
 /** Convierte un parte de trabajo (interno) en un albarán para el cliente. */
 export default function ConvertirParteModal({ open, parte, albaranes = [], onClose, onConvertir }) {
   const [creando, setCreando] = useState(false);
-  const numero = numeroAlbaran(albaranes);
+  const empresa = useEmpresa(parte?.company_id);
+  const numero = siguienteNumero('albaran', albaranes, empresa);
   const lineas = parte?.lineas || [];
   const total = Number(parte?.total) || 0;
 

@@ -76,5 +76,5 @@ export async function generarFacturae(sr: any, f: any, entrada: any, nombre: str
   const previo = (await sr.FacturaElectronica.filter({ factura_id: f.id }))[0];
   if (previo) await sr.FacturaElectronica.update(previo.id, registro);
   else await sr.FacturaElectronica.create(registro);
-  return { nombre: `${f.numero}.xml`, xml };
+  return { nombre: `${f.numero.replace(/\//g, '-')}.xml`, xml };
 }

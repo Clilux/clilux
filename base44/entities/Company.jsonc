@@ -62,6 +62,52 @@
       "type": "string",
       "description": "Texto legal al pie de cada p\u00e1gina de los documentos PDF"
     },
+    "numeracion": {
+      "type": "object",
+      "description": "Prefijos y formato de los n\u00fameros de documento. Los de las facturas de venta est\u00e1n en FacturacionConfig.",
+      "properties": {
+        "separador": {
+          "type": "string",
+          "enum": [
+            "-",
+            "/"
+          ],
+          "default": "-"
+        },
+        "presupuesto": {
+          "type": "string"
+        },
+        "parte": {
+          "type": "string"
+        },
+        "albaran": {
+          "type": "string"
+        },
+        "pedido": {
+          "type": "string"
+        },
+        "compra": {
+          "type": "string"
+        }
+      }
+    },
+    "impuestos": {
+      "type": "array",
+      "default": [],
+      "description": "Impuestos a\u00f1adidos por la empresa, adem\u00e1s del IVA al 21, 10 y 4 %",
+      "items": {
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "description": "IVA, IGIC, IPSI u otro"
+          },
+          "porcentaje": {
+            "type": "number"
+          }
+        }
+      }
+    },
     "habilitacion_rep": {
       "type": "string",
       "enum": [

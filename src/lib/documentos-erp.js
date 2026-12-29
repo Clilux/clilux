@@ -77,24 +77,12 @@ export function normalizar(doc, tipo) {
     partyId: (esCliente ? doc?.client_id : doc?.proveedor_id) || '',
     partyNombre: (esCliente ? (doc?.cliente_nombre || doc?.client_name) : doc?.proveedor_nombre) || '',
     titulo: doc?.titulo || '',
+    impuesto: doc?.impuesto || 'IVA',
     iva: doc?.iva ?? IVA_DEFECTO,
     estado: doc?.[cfg.campoEstado] || '',
     notas: doc?.notas || doc?.observaciones || '',
     lineas: lineasComunes(doc, tipo),
   };
-}
-
-/** Siguiente número libre del tipo indicado (ALB-2026-0001 / PRES-2026-001). */
-export function siguienteNumeroDoc(tipo, lista = []) {
-  if (tipo === 'factura') return ''; // el número se asigna al emitirla
-  const { prefix } = TIPOS_DOC[tipo] || {};
-  const year = new Date().getFullYear();
-  const head = `${prefix}-${year}-`;
-  const max = (lista || []).reduce((m, d) => {
-    const n = (d?.numero || '').startsWith(head) ? parseInt(d.numero.slice(head.length), 10) || 0 : 0;
-    return Math.max(m, n);
-  }, 0);
-  return `${head}${String(max + 1).padStart(tipo === 'albaran' ? 4 : 3, '0')}`;
 }
 
 /**
@@ -110,6 +98,7 @@ export function payloadDestino(origenTipo, doc, destinoTipo, numero, extra = {})
     numero,
     fecha: hoy(),
     subtotal: t.subtotal,
+    impuesto: o.impuesto,
     iva: Number(o.iva) || 0,
     total: t.total,
     origen_tipo: origenTipo,

@@ -161,7 +161,7 @@ export default function PresupuestoDetalle({ open, onClose, presupuesto, client,
                 <span>Margen</span>
                 <span>{margen.sinCoste ? '—' : `${margen.pct} % · ${euros(margen.importe)}`}</span>
               </div>
-              <div className="flex justify-between text-slate-500"><span>IVA {ivaPct} %</span><span>{euros(subtotal * ivaPct / 100)}</span></div>
+              <div className="flex justify-between text-slate-500"><span>{p.impuesto || 'IVA'} {ivaPct} %</span><span>{euros(subtotal * ivaPct / 100)}</span></div>
               <div className="flex justify-between text-lg font-bold text-indigo-700 border-t border-slate-200 pt-1">
                 <span>Total</span><span>{euros(p.total)}</span>
               </div>

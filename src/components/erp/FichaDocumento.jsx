@@ -38,7 +38,7 @@ export default function FichaDocumento({ titulo, datos, lineas, totales = [], pa
                         l.codigo,
                         `${Number(l.cantidad) || 0} ${l.unidad || 'ud'}${sinImportes ? '' : ` × ${euros(l.precio_unitario)}`}`,
                         !sinImportes && Number(l.descuento) > 0 && `Dto. ${l.descuento} %`,
-                        !sinImportes && l.iva != null && `IVA ${l.iva} %`,
+                        !sinImportes && l.iva != null && `${l.impuesto || 'IVA'} ${l.iva} %`,
                       ].filter(Boolean).join(' · ')}
                     </p>
                   </div>

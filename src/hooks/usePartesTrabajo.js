@@ -1,7 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { puedeVerCostesTrabajador, veTodoElEquipo } from '@/lib/permisos-trabajador';
-import { fusionarPartes, numeroParte, parteAbierto, payloadParteJornada } from '@/lib/partes';
+import { cargarEmpresa } from '@/hooks/useEmpresa';
+import { siguienteNumero } from '@/lib/numeracion';
+import { esParte, fusionarPartes, parteAbierto, payloadParteJornada } from '@/lib/partes';
 
 /**
  * Partes de trabajo: fuente única de datos para la página de partes, el formulario
@@ -141,14 +143,13 @@ export function usePartesTrabajo({ month, withPartes = true } = {}) {
       const updates = fusionarPartes(existente, nuevo);
       if (useProxy) await proxyCall({ entity: 'albaran_trabajo_update', record_id: existente.id, updates });
       else await base44.entities.AlbaranTrabajo.update(existente.id, updates);
-    } else if (useProxy) {
-      await proxyCall({ entity: 'albaran_trabajo_create', record: { ...nuevo, numero: numeroParte(abiertos) } });
     } else {
-      await base44.entities.AlbaranTrabajo.create({
-        ...nuevo,
-        numero: numeroParte(abiertos),
-        company_id: techRecord?.company_id || '',
-      });
+      const companyId = techRecord?.company_id || clients.find(c => c.id === client_id)?.company_id;
+      const empresa = companyId ? await cargarEmpresa(companyId) : null;
+      // Cuenta todos los partes, también los ya convertidos, para no repetir número.
+      const record = { ...nuevo, numero: siguienteNumero('parte', listado.filter(esParte), empresa) };
+      if (useProxy) await proxyCall({ entity: 'albaran_trabajo_create', record });
+      else await base44.entities.AlbaranTrabajo.create({ ...record, company_id: techRecord?.company_id || '' });
     }
     queryClient.invalidateQueries({ queryKey: ['albaranes-trabajo'] });
   };

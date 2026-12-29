@@ -26,7 +26,7 @@ import {
 import { euros, precioCompra, precioVenta } from '@/lib/erp-config';
 
 /** Editor del árbol de presupuesto (capítulos, subcapítulos y partidas) e intercambio con Presto. */
-export default function ArbolPresupuesto({ arbol = [], onChange, iva = 21, cliente, meta = {}, empresa, onTitulo, articulos = [], familias = [] }) {
+export default function ArbolPresupuesto({ arbol = [], onChange, iva = 21, impuesto = 'IVA', cliente, meta = {}, empresa, onTitulo, articulos = [], familias = [] }) {
   const [editor, setEditor] = useState({ open: false, nodo: null, tipo: 'capitulo', padreId: null, codigo: '' });
   const [picker, setPicker] = useState({ open: false, padreId: null });
   const [tarifasPicker, setTarifasPicker] = useState(false);
@@ -237,7 +237,7 @@ export default function ArbolPresupuesto({ arbol = [], onChange, iva = 21, clien
           Margen: <strong className="text-emerald-700">{margen.sinCoste ? '—' : `${margen.pct} % · ${euros(margen.importe)}`}</strong>
         </span>
         <span className="text-slate-500">Base imponible: <strong className="text-slate-800">{euros(base)}</strong></span>
-        <span className="text-slate-500">IVA {iva} %: <strong className="text-slate-800">{euros(base * (Number(iva) || 0) / 100)}</strong></span>
+        <span className="text-slate-500">{impuesto} {iva} %: <strong className="text-slate-800">{euros(base * (Number(iva) || 0) / 100)}</strong></span>
         <span className="text-slate-500">Total: <strong className="text-indigo-700">{euros(total)}</strong></span>
       </div>
 
